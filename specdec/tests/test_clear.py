@@ -637,6 +637,119 @@ def test_merge_never_mixes_precisions_of_one_model():
     print("  ok  fp16 target replaces NF4 target wholesale; fp16 draft kept")
 
 
+def test_in_pass_timer_two_pass_matches_store():
+    """Coarse (forward, layer) and fine (sub-components) passes must partition
+    the exact key set captured by ActivationStore, with zero overlap."""
+    draft, target = _pair()
+    coarse_set = ("forward", "layer")
+    fine_set = ("embed", "rope", "norm_in", "attn", "norm_post", "mlp",
+                "norm", "lm_head")
+    with _store(draft, target) as store:
+        speculative_generate(draft, target, _prompt(), k=3, max_new_tokens=24)
+        autoregressive_generate(target, _prompt(), max_new_tokens=12)
+    captured = {key.label for key, caps in store.items() if caps}
+
+    parts = []
+    for grp in (coarse_set, fine_set):
+        t = clear.InPassTimer(kv_bin=8, cuda=False, only=grp)
+        t.attach(draft, "draft", clear.representative_layers(3))
+        t.attach(target, "target", clear.representative_layers(3))
+        with t:
+            speculative_generate(draft, target, _prompt(), k=3, max_new_tokens=24)
+            autoregressive_generate(target, _prompt(), max_new_tokens=12)
+        parts.append(t.results())
+    overlap = set(parts[0]) & set(parts[1])
+    assert not overlap, f"coarse and fine passes overlapped on {sorted(overlap)[:5]}"
+    merged = set(parts[0]) | set(parts[1])
+    assert merged == captured, (
+        f"two-pass keys != captured: missing={sorted(captured - merged)[:5]}, "
+        f"extra={sorted(merged - captured)[:5]}"
+    )
+    print(f"  ok  two-pass InPassTimer covers {len(merged)} keys with 0 overlap")
+
+
+def test_waste_split_partitions_total():
+    """Useful vs. discarded draft costs must sum exactly to clear_per_token."""
+    draft, target = _pair()
+    prompt = _prompt()
+    sweep = []
+    with _store(draft, target) as store:
+        for k in (1, 4):
+            out = speculative_generate(draft, target, prompt, k=k, max_new_tokens=24)
+            sweep.append({"strategy": f"coga-{k}", "new_tokens": out.new_tokens,
+                          "round_detail": [asdict(r) for r in out.rounds]})
+    cfg = clear.AmplifyConfig(trials=1, warmup=1, min_window_ms=1)
+    ms = []
+    for key, caps in store.items():
+        fns = [clear.replay_fn(store, c, "cpu") for c in caps]
+        m = clear.amplify(fns, "cpu", cfg=cfg)
+        kvs = [c.kv for c in caps]
+        ms.append({
+            "role": key.role, "component": key.component, "layer": key.layer,
+            "rows": key.rows, "kv_bin": key.kv_bin,
+            "kv_mean": sum(kvs) / len(kvs),
+            "rows_mean": sum(c.rows for c in caps) / len(caps), **m,
+        })
+    costs = clear.Costs({"meta": {"n_layers": store.n_layers}, "measurements": ms})
+    curve = clear.compose(costs, sweep)
+    for rec in curve:
+        w = rec["waste"]
+        part_sum = (w["prefill"] + w["verify"] + w["useful_draft"]
+                    + w["rejected_draft"] + w["discarded_tail"])
+        assert abs(part_sum - rec["clear_per_token"]) < 1e-9 * max(1.0, part_sum), (
+            f"{rec['strategy']}: waste partition {part_sum} != {rec['clear_per_token']}"
+        )
+        assert abs((w["rejected_draft"] + w["discarded_tail"]) - w["discarded_draft"]) < 1e-9
+        u_sum = sum(w["useful_by_component"].values())
+        d_sum = sum(w["discarded_by_component"].values())
+        assert abs(u_sum - w["useful_draft"]) < 1e-9 * max(1.0, u_sum)
+        assert abs(d_sum - w["discarded_draft"]) < 1e-9 * max(1.0, d_sum)
+    print("  ok  useful + rejected + discarded_tail + verify + prefill == total (and per component)")
+
+
+def test_analyze_load_rejects_mixed_sweeps():
+    """analyze.load must refuse silently merging different GPUs or precisions,
+    and must keep each file's own idle_watts on its rows."""
+    import json
+    import tempfile
+
+    import analyze
+
+    def make_sweep(device, quant, idle_w):
+        return {
+            "device": device, "dataset": "gsm8k", "idle_watts": idle_w,
+            "model_pair": {"key": "qwen2.5-3b"},
+            "settings": {"quant": quant},
+            "rows": [{"strategy": "coga-1", "sample_index": 0, "new_tokens": 10,
+                      "tokens_per_s": 20.0, "acceptance_rate": 0.9,
+                      "tokens_per_round": 1.9, "mean_draft_length": 1.0,
+                      "proposed": 10, "accepted": 9,
+                      "meter": {"time_ms": {"draft": 100.0, "verify": 100.0},
+                                "energy_mj": {"draft": 5000.0, "verify": 5000.0}}}],
+        }
+
+    with tempfile.TemporaryDirectory() as d:
+        p_t4 = str(Path(d) / "t4.json")
+        p_a16 = str(Path(d) / "a16.json")
+        p_t4b = str(Path(d) / "t4b.json")
+        Path(p_t4).write_text(json.dumps(make_sweep("Tesla T4", "nf4", 28.0)))
+        Path(p_a16).write_text(json.dumps(make_sweep("NVIDIA A16", "nf4", 26.0)))
+        Path(p_t4b).write_text(json.dumps(make_sweep("Tesla T4", "nf4", 30.0)))
+
+        raised = False
+        try:
+            analyze.load([p_t4, p_a16])
+        except SystemExit:
+            raised = True
+        assert raised, "analyze.load silently merged Tesla T4 and NVIDIA A16!"
+
+        rows, _ = analyze.load([p_t4, p_t4b])
+        assert [r["_idle_watts"] for r in rows] == [28.0, 30.0], (
+            f"per-file idle_watts lost: {[r.get('_idle_watts') for r in rows]}"
+        )
+    print("  ok  analyze.load refuses mixed GPUs and preserves per-file idle_watts")
+
+
 if __name__ == "__main__":
     tests = [
         ("capture shapes", test_capture_sees_engine_shapes),
@@ -653,6 +766,9 @@ if __name__ == "__main__":
         ("chunk floor", test_chunk_never_syncs_after_every_call),
         ("anchor vs in-pass", test_anchor_catches_what_the_other_checks_structurally_cannot),
         ("in-pass timer keys", test_in_pass_timer_keys_match_the_store),
+        ("in-pass two-pass partition", test_in_pass_timer_two_pass_matches_store),
+        ("waste split partition", test_waste_split_partitions_total),
+        ("analyze.load mixed guard", test_analyze_load_rejects_mixed_sweeps),
         ("between-process spread",
          test_gate_fails_a_component_that_is_not_reproducible_across_processes),
         ("error bars", test_composed_total_carries_measurement_error),

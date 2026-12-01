@@ -43,13 +43,14 @@ def mean(xs):
     return statistics.mean(xs) if xs else None
 
 
-def load(paths: list[str]) -> tuple[list[dict], dict]:
+def load(paths: list[str], allow_mixed: bool = False) -> tuple[list[dict], dict]:
     rows: list[dict] = []
     meta: dict = {}
+    seen_sigs: set[tuple] = set()
     for p in paths:
         with open(p) as fh:
             blob = json.load(fh)
-        meta = meta or {
+        cur_meta = {
             k: blob.get(k)
             for k in ("model_pair", "device", "dataset", "protocol_deviations",
                       "peak_vram_gb", "offline_data", "idle_watts")
@@ -68,8 +69,39 @@ def load(paths: list[str]) -> tuple[list[dict], dict]:
                     settings = (json.loads(side.read_text()) or {}).get("settings") or {}
                 except (OSError, json.JSONDecodeError):
                     settings = {}
-        meta.setdefault("settings", settings)
-        rows.extend(blob["rows"])
+        if not settings and isinstance(blob.get("config"), dict):
+            cfg = blob["config"]
+            settings = {k: cfg[k] for k in ("config", "quant", "draft_precision",
+                                            "compute_dtype", "nf4_unquantized_dtype",
+                                            "dataset") if k in cfg}
+        sig = (
+            cur_meta.get("device"),
+            (cur_meta.get("model_pair") or {}).get("key"),
+            settings.get("quant"),
+            cur_meta.get("dataset"),
+        )
+        seen_sigs.add(sig)
+        if len(seen_sigs) > 1 and not allow_mixed:
+            details = ", ".join(f"(device={s[0]}, pair={s[1]}, quant={s[2]}, dataset={s[3]})"
+                                for s in sorted(seen_sigs, key=str))
+            sys.exit(
+                f"refusing to merge incompatible sweeps: {details}.\n"
+                "Mixing different GPUs, precisions, or datasets in one table "
+                "corrupts averages and subtracts the first file's idle_watts "
+                "from the others. Pass one sweep at a time, or --allow-mixed "
+                "if you really mean it."
+            )
+        if not meta:
+            meta = cur_meta
+            meta["settings"] = settings
+        # Carry each file's own idle_watts onto its rows so multi-part sweeps
+        # from the same GPU never borrow another session's idle floor.
+        file_idle = cur_meta.get("idle_watts")
+        for r in blob["rows"]:
+            if file_idle is not None and "_idle_watts" not in r:
+                r = dict(r)
+                r["_idle_watts"] = file_idle
+            rows.append(r)
     return rows, meta
 
 
@@ -129,10 +161,11 @@ def _energy_above_idle(row: dict, idle_w: float | None):
     idle x elapsed leaves the part attributable to the work itself.
     """
     e = _energy(row)
-    if e is None or not idle_w:
+    w = row.get("_idle_watts") or idle_w
+    if e is None or not w:
         return None
     t_ms = sum((row.get("meter") or {}).get("time_ms", {}).values())
-    return max(0.0, e - idle_w * t_ms)  # W x ms = mJ
+    return max(0.0, e - w * t_ms)  # W x ms = mJ
 
 
 def _draft_share(group: list[dict]):
@@ -272,8 +305,9 @@ def _verdict(curve, rows, have_dyn, idle_w=None) -> None:
         if not e or not r.get("new_tokens"):
             return None
         total = sum(e.values())
-        if have_dyn and idle_w:
-            total = max(0.0, total - idle_w * sum(m.get("time_ms", {}).values()))
+        w = r.get("_idle_watts") or idle_w
+        if have_dyn and w:
+            total = max(0.0, total - w * sum(m.get("time_ms", {}).values()))
         return total / r["new_tokens"]
 
     fast_set = {fastest["k"]}
@@ -435,8 +469,229 @@ def _measured_per_token(group: list[dict], metric: str, idle_w):
     return mean(vals)
 
 
+def _measured_phase_per_token(group: list[dict], phase: str, metric: str):
+    """Measured per-token time (ms) or wall energy (mJ) for one phase."""
+    vals = []
+    for r in group:
+        m = r.get("meter") or {}
+        src = m.get("time_ms" if metric == "time_ms" else "energy_mj") or {}
+        v = src.get(phase)
+        if v is not None and r.get("new_tokens"):
+            vals.append(v / r["new_tokens"])
+    return mean(vals)
+
+
+def _print_validation_and_waste(rows: list[dict], blob: dict, meta: dict,
+                                primary_curve: list[dict], primary_metric: str,
+                                validation_csv: str | None = None,
+                                waste_csv: str | None = None) -> None:
+    """Supervisor-requested breakdowns:
+      1. Composed vs. measured table for every K (wall mJ, dyn mJ, time ms,
+         power W, internal component capture %, plus draft & verify parts).
+      2. Useful vs. discarded joule split per K (total + per component).
+      3. Falsifiable K* prediction test (predicted K* vs measured K*).
+    """
+    from specdec.clear import Costs, compose
+
+    ms_all = blob.get("measurements") or []
+    has_e = bool(ms_all) and all(m.get("energy_mj") is not None for m in ms_all)
+    has_d = bool(ms_all) and all(m.get("dynamic_mj") is not None for m in ms_all)
+    has_t = bool(ms_all) and all(m.get("time_ms") is not None for m in ms_all)
+
+    by: dict[str, list[dict]] = {}
+    for r in rows:
+        by.setdefault(r["strategy"], []).append(r)
+
+    ce = ({c["strategy"]: c for c in primary_curve}
+          if primary_metric == "energy_mj"
+          else ({c["strategy"]: c for c in compose(Costs(blob, "energy_mj"), rows)}
+                if has_e else {}))
+    cd = ({c["strategy"]: c for c in primary_curve}
+          if primary_metric == "dynamic_mj"
+          else ({c["strategy"]: c for c in compose(Costs(blob, "dynamic_mj"), rows)}
+                if has_d else {}))
+    ct = ({c["strategy"]: c for c in primary_curve}
+          if primary_metric == "time_ms"
+          else ({c["strategy"]: c for c in compose(Costs(blob, "time_ms"), rows)}
+                if has_t else {}))
+
+    idle_w = meta.get("idle_watts")
+    order = [c["strategy"] for c in primary_curve]
+
+    # ---- 1. Composed vs. measured (energy, time, power) ----
+    if ce and ct:
+        print("\n  composed vs. measured (per emitted token: wall energy, dynamic energy, time, power)")
+        print("  note: CompCap% = 1 - unattributed/CL_wall (internal additivity); "
+              "E_rat = CL_wall/MS_wall (end-to-end validation)")
+        hdr = (f"  {'K':>3}  {'CL_mJ':>7} {'MS_mJ':>7} {'E_rat':>5} | "
+               f"{'CL_dyn':>7} {'MS_dyn':>7} {'D_rat':>5} | "
+               f"{'CL_ms':>6} {'MS_ms':>6} {'T_rat':>5} | "
+               f"{'CL_W':>5} {'MS_W':>5} | {'CompCap':>7}")
+        print(hdr)
+        print("  " + "-" * (len(hdr) - 2))
+
+        val_rows: list[dict] = []
+        part_lines: list[str] = []
+        for strat in order:
+            k_lbl = "AR" if strat == "autoregressive" else (
+                strat.split("-")[1] if strat.startswith("coga-") else "~")
+            g = by[strat]
+            cl_e = ce[strat]["clear_per_token"]
+            cl_t = ct[strat]["clear_per_token"]
+            cl_d = cd[strat]["clear_per_token"] if strat in cd else None
+            ms_e = _measured_per_token(g, "energy_mj", idle_w)
+            ms_d = _measured_per_token(g, "dynamic_mj", idle_w)
+            ms_t = _measured_per_token(g, "time_ms", idle_w)
+            bd = ce[strat]["breakdown"]
+            unattr = bd.get("draft.unattributed", 0.0) + bd.get("target.unattributed", 0.0)
+            comp_cap = (1.0 - unattr / cl_e) * 100.0 if cl_e else None
+            cl_w = cl_e / cl_t if cl_t else None
+            ms_w = ms_e / ms_t if (ms_e and ms_t) else None
+            e_rat = cl_e / ms_e if ms_e else None
+            d_rat = cl_d / ms_d if (cl_d is not None and ms_d) else None
+            t_rat = cl_t / ms_t if ms_t else None
+
+            print(f"  {k_lbl:>3}  {fmt(cl_e, '>7.1f')} {fmt(ms_e, '>7.1f')} {fmt(e_rat, '>5.2f')} | "
+                  f"{fmt(cl_d, '>7.1f')} {fmt(ms_d, '>7.1f')} {fmt(d_rat, '>5.2f')} | "
+                  f"{fmt(cl_t, '>6.2f')} {fmt(ms_t, '>6.2f')} {fmt(t_rat, '>5.2f')} | "
+                  f"{fmt(cl_w, '>5.1f')} {fmt(ms_w, '>5.1f')} | {fmt(comp_cap, '>6.1f')}%")
+
+            # Per-part (draft vs verify) time & power
+            cl_dt = ct[strat]["phase"]["draft"]
+            cl_de = ce[strat]["phase"]["draft"]
+            cl_vt = ct[strat]["phase"]["verify"]
+            cl_ve = ce[strat]["phase"]["verify"]
+            if strat == "autoregressive":
+                ms_dt = ms_de = None
+                ms_vt = _measured_phase_per_token(g, "autoregressive", "time_ms")
+                ms_ve = _measured_phase_per_token(g, "autoregressive", "energy_mj")
+            else:
+                ms_dt = _measured_phase_per_token(g, "draft", "time_ms")
+                ms_de = _measured_phase_per_token(g, "draft", "energy_mj")
+                ms_vt = _measured_phase_per_token(g, "verify", "time_ms")
+                ms_ve = _measured_phase_per_token(g, "verify", "energy_mj")
+            cl_dw = cl_de / cl_dt if cl_dt else None
+            ms_dw = ms_de / ms_dt if (ms_de and ms_dt) else None
+            cl_vw = cl_ve / cl_vt if cl_vt else None
+            ms_vw = ms_ve / ms_vt if (ms_ve and ms_vt) else None
+            part_lines.append(
+                f"  {k_lbl:>3}  {fmt(cl_dt, '>6.2f')} {fmt(ms_dt, '>6.2f')} "
+                f"{fmt(cl_dw, '>5.1f')} {fmt(ms_dw, '>5.1f')} | "
+                f"{fmt(cl_vt, '>6.2f')} {fmt(ms_vt, '>6.2f')} "
+                f"{fmt(cl_vw, '>5.1f')} {fmt(ms_vw, '>5.1f')} | "
+                f"{fmt(ce[strat]['phase']['prefill'], '>6.1f')}"
+            )
+            val_rows.append({
+                "strategy": strat, "k": ce[strat]["k"],
+                "cl_wall_mj": cl_e, "ms_wall_mj": ms_e, "e_ratio": e_rat,
+                "cl_dyn_mj": cl_d, "ms_dyn_mj": ms_d, "d_ratio": d_rat,
+                "cl_ms": cl_t, "ms_ms": ms_t, "t_ratio": t_rat,
+                "cl_w": cl_w, "ms_w": ms_w, "comp_capture_pct": comp_cap,
+                "cl_draft_ms": cl_dt, "ms_draft_ms": ms_dt,
+                "cl_draft_w": cl_dw, "ms_draft_w": ms_dw,
+                "cl_verify_ms": cl_vt, "ms_verify_ms": ms_vt,
+                "cl_verify_w": cl_vw, "ms_verify_w": ms_vw,
+                "cl_prefill_mj": ce[strat]["phase"]["prefill"],
+            })
+
+        print("\n  per-part time & power (draft vs. verify; prefill is round-0 prompt cost)")
+        phdr = (f"  {'K':>3}  {'CL_dms':>6} {'MS_dms':>6} {'CL_dW':>5} {'MS_dW':>5} | "
+                f"{'CL_vms':>6} {'MS_vms':>6} {'CL_vW':>5} {'MS_vW':>5} | {'pre_mJ':>6}")
+        print(phdr)
+        print("  " + "-" * (len(phdr) - 2))
+        for ln in part_lines:
+            print(ln)
+
+        if validation_csv and val_rows:
+            with open(validation_csv, "w", newline="") as fh:
+                w = csv.DictWriter(fh, fieldnames=list(val_rows[0].keys()))
+                w.writeheader()
+                w.writerows(val_rows)
+            print(f"\nwrote {validation_csv}")
+
+    # ---- 2. Useful vs. discarded joule split ----
+    src_map = ce if ce else {c["strategy"]: c for c in primary_curve}
+    w_unit = "mJ" if ce else ("mJ above idle" if primary_metric == "dynamic_mj" else "ms")
+    spec_order = [s for s in order if s != "autoregressive"]
+    if spec_order:
+        print(f"\n  useful vs. discarded draft cost ({w_unit}/token)")
+        whdr = (f"  {'K':>3}  {'total':>8} {'prefill':>8} {'verify':>8} "
+                f"{'u_draft':>8} {'rej_tok':>8} {'dis_tail':>8} {'waste':>8} {'waste%':>7}")
+        print(whdr)
+        print("  " + "-" * (len(whdr) - 2))
+        w_rows: list[dict] = []
+        for strat in spec_order:
+            c = src_map[strat]
+            w = c["waste"]
+            tot = c["clear_per_token"]
+            wpct = (w["discarded_draft"] / tot * 100.0) if tot else 0.0
+            k_lbl = strat.split("-")[1] if strat.startswith("coga-") else "~"
+            print(f"  {k_lbl:>3}  {tot:>8.2f} {w['prefill']:>8.2f} {w['verify']:>8.2f} "
+                  f"{w['useful_draft']:>8.2f} {w['rejected_draft']:>8.2f} "
+                  f"{w['discarded_tail']:>8.2f} {w['discarded_draft']:>8.2f} {wpct:>6.1f}%")
+            dc = w["discarded_by_component"]
+            uc = w["useful_by_component"]
+            w_rows.append({
+                "strategy": strat, "k": c["k"], "total": tot,
+                "prefill": w["prefill"], "verify": w["verify"],
+                "useful_draft": w["useful_draft"],
+                "rejected_draft": w["rejected_draft"],
+                "discarded_tail": w["discarded_tail"],
+                "discarded_draft": w["discarded_draft"],
+                "waste_pct": wpct,
+                "useful_draft_attn": uc.get("draft.attn", 0.0),
+                "useful_draft_mlp": uc.get("draft.mlp", 0.0),
+                "useful_draft_lm_head": uc.get("draft.lm_head", 0.0),
+                "discarded_draft_attn": dc.get("draft.attn", 0.0),
+                "discarded_draft_mlp": dc.get("draft.mlp", 0.0),
+                "discarded_draft_lm_head": dc.get("draft.lm_head", 0.0),
+                "discarded_draft_norms": dc.get("draft.norm_in", 0.0) + dc.get("draft.norm_post", 0.0) + dc.get("draft.norm", 0.0),
+            })
+
+        print(f"\n  discarded draft breakdown by component ({w_unit}/token)")
+        chdr = f"  {'K':>3}  {'d.attn':>8} {'d.mlp':>8} {'d.lm_head':>9} {'d.norms':>8} {'d.other':>8}"
+        print(chdr)
+        print("  " + "-" * (len(chdr) - 2))
+        for wr in w_rows:
+            k_lbl = str(wr["k"]) if wr["k"] is not None else "~"
+            other = (wr["discarded_draft"] - wr["discarded_draft_attn"]
+                     - wr["discarded_draft_mlp"] - wr["discarded_draft_lm_head"]
+                     - wr["discarded_draft_norms"])
+            print(f"  {k_lbl:>3}  {wr['discarded_draft_attn']:>8.2f} {wr['discarded_draft_mlp']:>8.2f} "
+                  f"{wr['discarded_draft_lm_head']:>9.2f} {wr['discarded_draft_norms']:>8.2f} {other:>8.2f}")
+
+        if waste_csv and w_rows:
+            with open(waste_csv, "w", newline="") as fh:
+                w = csv.DictWriter(fh, fieldnames=list(w_rows[0].keys()))
+                w.writeheader()
+                w.writerows(w_rows)
+            print(f"\nwrote {waste_csv}")
+
+    # ---- 3. Falsifiable K* prediction test ----
+    coga_strats = [s for s in order if s.startswith("coga-")]
+    if coga_strats and ce:
+        print("\n  falsifiable K* prediction test (pass criterion: |K*_pred - K*_meas| <= 1)")
+        for label, cl_map, m_key in (
+            ("wall energy", ce, "energy_mj"),
+            ("dynamic energy", cd, "dynamic_mj"),
+        ):
+            if not cl_map:
+                continue
+            meas_vals = {s: _measured_per_token(by[s], m_key, idle_w) for s in coga_strats}
+            if not all(v is not None for v in meas_vals.values()):
+                continue
+            k_pred = cl_map[min(coga_strats, key=lambda s: cl_map[s]["clear_per_token"])]["k"]
+            k_meas = int(min(coga_strats, key=lambda s: meas_vals[s]).split("-")[1])
+            dk = abs(k_pred - k_meas)
+            verdict = "PASS" if dk <= 1 else "FAIL"
+            print(f"    {label:<16} predicted K*={k_pred}  measured K*={k_meas}  "
+                  f"|delta|={dk}  [{verdict}]")
+
+
 def clear_report(rows: list[dict], blob: dict, meta: dict,
-                 metric: str | None = None) -> list[dict]:
+                 metric: str | None = None,
+                 validation_csv: str | None = None,
+                 waste_csv: str | None = None) -> list[dict]:
     """E(K) composed from component costs x call counts, beside the sweep's
     own whole-phase reading of the same quantity.
 
@@ -520,6 +775,12 @@ def clear_report(rows: list[dict], blob: dict, meta: dict,
     for p in parts:
         print("  " + f"{p:<22}" + "".join(
             f"{c['breakdown'].get(p, 0.0):>9.3f}" for c in curve))
+
+    _print_validation_and_waste(
+        rows, blob, meta, curve, costs.metric,
+        validation_csv=validation_csv, waste_csv=waste_csv,
+    )
+
     if costs.approximated:
         print("\n  !! no measurement at these row counts; nearest used:")
         for tag, n in sorted(costs.approximated.items()):
@@ -552,6 +813,12 @@ def main() -> None:
     )
     ap.add_argument("results", nargs="+", help="JSON file(s) from run_baseline.py")
     ap.add_argument("--csv", help="also write the aggregated curve as CSV")
+    ap.add_argument("--validation-csv",
+                    help="write composed-vs-measured (energy, time, power) table as CSV")
+    ap.add_argument("--waste-csv",
+                    help="write useful-vs-discarded joule breakdown as CSV")
+    ap.add_argument("--allow-mixed", action="store_true",
+                    help="allow merging sweeps from different GPUs/precisions/datasets")
     ap.add_argument("--clear", nargs="+", metavar="JSON",
                     help="run_clear.py output(s): compose E(K) from component "
                          "costs and this sweep's call counts")
@@ -567,12 +834,14 @@ def main() -> None:
     missing = [p for p in paths if not Path(p).is_file()]
     if missing:
         sys.exit(f"no such file: {', '.join(missing)}")
-    rows, meta = load(paths)
+    rows, meta = load(paths, allow_mixed=args.allow_mixed)
     if not rows:
         sys.exit("no rows found")
     records, baseline = aggregate(rows, meta.get('idle_watts'))
     report(records, baseline, meta, rows)
-    curve = (clear_report(rows, load_clear(args.clear), meta, args.clear_metric)
+    curve = (clear_report(rows, load_clear(args.clear), meta, args.clear_metric,
+                          validation_csv=args.validation_csv,
+                          waste_csv=args.waste_csv)
              if args.clear else None)
     if args.csv:
         write_csv(records, args.csv, curve)

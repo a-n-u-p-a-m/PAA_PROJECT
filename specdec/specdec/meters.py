@@ -113,7 +113,8 @@ class EnergyProbe:
         except Exception:
             return None
 
-    def measure_idle_w(self, seconds: float = 3.0) -> Optional[float]:
+    def measure_idle_w(self, seconds: float = 3.0, settle_s: float = 3.0,
+                       max_wait_s: float = 15.0) -> Optional[float]:
         """Static draw with the GPU doing nothing.
 
         Every phase reading includes this. A draft phase that takes 8 ms is
@@ -123,20 +124,35 @@ class EnergyProbe:
         K" is just static power multiplied by time. Recording the idle draw
         once lets the analysis report energy *above* idle alongside the raw
         figure, which is the quantity that actually attributes to the work.
+
+        A T4 stays in a high-power P0 state for several seconds after CUDA
+        init or weight loading; a 0.5 s sleep caught ~34.7 W instead of the
+        settled ~28 W floor and drove launch-bound components' dynamic energy
+        negative. So settle first, then take consecutive windows until power
+        stabilises within 0.5 W (up to ``max_wait_s``) and keep the floor.
         """
         if not self.supported:
             return None
         if torch.cuda.is_available():
             torch.cuda.synchronize()
-        time.sleep(0.5)  # let clocks settle after whatever ran before
-        e0 = self.read_mj()
-        t0 = time.perf_counter()
-        time.sleep(seconds)
-        e1 = self.read_mj()
-        dt = time.perf_counter() - t0
-        if e0 is None or e1 is None or dt <= 0:
-            return None
-        return (e1 - e0) / 1000.0 / dt  # mJ -> J, per second = W
+        time.sleep(settle_s)
+        readings: list[float] = []
+        deadline = time.perf_counter() + max(max_wait_s, seconds)
+        while True:
+            e0 = self.read_mj()
+            t0 = time.perf_counter()
+            time.sleep(seconds)
+            e1 = self.read_mj()
+            dt = time.perf_counter() - t0
+            if e0 is None or e1 is None or dt <= 0:
+                return min(readings) if readings else None
+            w = (e1 - e0) / 1000.0 / dt  # mJ -> J, per second = W
+            readings.append(w)
+            if len(readings) >= 2 and abs(readings[-1] - readings[-2]) <= 0.5:
+                break
+            if time.perf_counter() >= deadline:
+                break
+        return min(readings)
 
     def shutdown(self) -> None:
         if self.supported:

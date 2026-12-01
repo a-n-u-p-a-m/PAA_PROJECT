@@ -454,10 +454,16 @@ class InPassTimer:
     shape and context bin rather than a pooled average.
     """
 
-    def __init__(self, kv_bin: int = 128, max_spans: int = 24, cuda: bool = True):
+    def __init__(self, kv_bin: int = 128, max_spans: int = 24, cuda: bool = True,
+                 only: Optional[Iterable[str]] = None):
         self.kv_bin = kv_bin
         self.max_spans = max_spans
         self.cuda = bool(cuda)
+        # Optional component filter so coarse wrappers ("forward", "layer") can
+        # be timed in a separate pass from their child modules ("norm_in",
+        # "attn", "norm_post", "mlp"), preventing 8 nested Python hooks + CUDA
+        # event records from inflating a layer's own in-pass span.
+        self.only = set(only) if only is not None else None
         self.spans: dict[str, list] = {}
         self.n_layers: dict[str, int] = {}
         self.modules: dict[tuple[str, str, Optional[int]], torch.nn.Module] = {}
@@ -475,9 +481,14 @@ class InPassTimer:
     def attach(self, model: torch.nn.Module, role: str, layers: Iterable[int]) -> None:
         self.n_layers[role] = model.config.num_hidden_layers
         for (comp, idx), mod in components(model, layers).items():
+            record = self.only is None or comp in self.only
+            # Always track forward so prefill sub-components are skipped even
+            # when "forward" itself is excluded from timing.
+            if not record and comp != "forward":
+                continue
             self.modules[(role, comp, idx)] = mod
             self._handles.append(mod.register_forward_pre_hook(
-                self._pre(role, comp, idx), with_kwargs=True))
+                self._pre(role, comp, idx, record=record), with_kwargs=True))
             self._handles.append(mod.register_forward_hook(
                 self._post(role, comp), with_kwargs=True))
 
@@ -492,7 +503,7 @@ class InPassTimer:
     def __exit__(self, *exc):
         self.detach()
 
-    def _pre(self, role: str, comp: str, idx: Optional[int]):
+    def _pre(self, role: str, comp: str, idx: Optional[int], record: bool = True):
         def hook(module, args, kwargs):
             pending = self._pending.setdefault(id(module), [])
             key, kv, _ = measurement_key(role, comp, idx, args, kwargs, self.kv_bin)
@@ -500,6 +511,9 @@ class InPassTimer:
                 self._in_prefill[role] = kv == 0
             elif self._in_prefill.get(role, False):
                 pending.append(None)      # components are not measured in prefill
+                return
+            if not record:
+                pending.append(None)
                 return
             bucket = self.spans.setdefault(key.label, [])
             if len(bucket) >= self.max_spans:
@@ -1057,6 +1071,9 @@ class Costs:
                         for r, pts in per_token.items()}
         self.prefill_err = {r: math.sqrt(sum(se * se for _, se in pts)) / len(pts)
                             for r, pts in per_token.items()}
+        self._layers_by_role: dict[str, list[int]] = {}
+        self._call_cache: dict[tuple, dict] = {}
+        self._terms_cache: dict[tuple, list[tuple[tuple, float]]] = {}
 
     def _stderr(self, m: dict, v: float) -> float:
         """Standard error of one measurement, from its trial-to-trial spread.
@@ -1075,7 +1092,11 @@ class Costs:
         return 1.2533 * rel / 100.0 * abs(base) / math.sqrt(n)
 
     def layers(self, role: str) -> list[int]:
-        return sorted({k[2] for k in self.table if k[0] == role and k[2] is not None})
+        ls = self._layers_by_role.get(role)
+        if ls is None:
+            ls = sorted({k[2] for k in self.table if k[0] == role and k[2] is not None})
+            self._layers_by_role[role] = ls
+        return ls
 
     def n_layers(self, role: str) -> int:
         return self.meta["n_layers"][role]
@@ -1093,7 +1114,7 @@ class Costs:
             self.approximated[tag] = self.approximated.get(tag, 0) + 1
         pts = self.table[key]
         if comp not in KV_DEPENDENT or len(pts) == 1:
-            return statistics.mean(v for _, v in pts)
+            return sum(v for _, v in pts) / len(pts)
         if kv <= pts[0][0]:
             return pts[0][1]
         if kv >= pts[-1][0]:
@@ -1110,8 +1131,14 @@ class Costs:
         context interpolation in ``get``. ``compose`` adds these up so the
         measurement uncertainty can be carried into the per-K totals.
         """
+        ck = (role, rows, kv)
+        cached = self._terms_cache.get(ck)
+        if cached is not None:
+            return cached
         if kv == 0:
-            return [(("prefill", role), float(rows))]
+            res = [(("prefill", role), float(rows))]
+            self._terms_cache[ck] = res
+            return res
         key = (role, "forward", None, rows)
         if key not in self.table:
             near = [k for k in self.table if k[:3] == key[:3]]
@@ -1120,16 +1147,21 @@ class Costs:
             key = min(near, key=lambda k: abs(k[3] - rows))
         pts = self.table[key]
         if len(pts) == 1 or kv <= pts[0][0]:
-            return [((key, 0), 1.0)]
-        if kv >= pts[-1][0]:
-            return [((key, len(pts) - 1), 1.0)]
-        for i, ((x0, _), (x1, _)) in enumerate(zip(pts, pts[1:])):
-            if x0 <= kv <= x1:
-                if x1 == x0:
-                    return [((key, i), 1.0)]
-                t = (kv - x0) / (x1 - x0)
-                return [((key, i), 1.0 - t), ((key, i + 1), t)]
-        return [((key, len(pts) - 1), 1.0)]
+            res = [((key, 0), 1.0)]
+        elif kv >= pts[-1][0]:
+            res = [((key, len(pts) - 1), 1.0)]
+        else:
+            res = [((key, len(pts) - 1), 1.0)]
+            for i, ((x0, _), (x1, _)) in enumerate(zip(pts, pts[1:])):
+                if x0 <= kv <= x1:
+                    if x1 == x0:
+                        res = [((key, i), 1.0)]
+                    else:
+                        t = (kv - x0) / (x1 - x0)
+                        res = [((key, i), 1.0 - t), ((key, i + 1), t)]
+                    break
+        self._terms_cache[ck] = res
+        return res
 
     def stderr(self, ident: tuple) -> float:
         """Standard error of one measurement id from ``total_terms``."""
@@ -1145,8 +1177,8 @@ class Costs:
 
     def layer_mean(self, role: str, comp: str, rows: int, kv: int) -> float:
         """Mean over measured layers, standing in for any one layer."""
-        return statistics.mean(self.get(role, comp, l, rows, kv)
-                               for l in self.layers(role))
+        ls = self.layers(role)
+        return sum(self.get(role, comp, l, rows, kv) for l in ls) / len(ls)
 
     def call(self, role: str, rows: int, kv: int, lm_rows: int) -> dict:
         """Cost of one forward call, total and split by component.
@@ -1156,11 +1188,17 @@ class Costs:
         ``unattributed`` is the difference -- launch overhead, residual adds,
         mask construction, whatever the components do not cover.
         """
+        ck = (role, rows, kv, lm_rows)
+        cached = self._call_cache.get(ck)
+        if cached is not None:
+            return cached
         if kv == 0:
             per_tok = self.prefill.get(role)
             if per_tok is None:
                 raise KeyError(f"no prefill measurement for {role}")
-            return {"total": per_tok * rows, "prefill": per_tok * rows}
+            res = {"total": per_tok * rows, "prefill": per_tok * rows}
+            self._call_cache[ck] = res
+            return res
         n = self.n_layers(role)
         split = {
             "embed": self.get(role, "embed", None, rows, kv),
@@ -1172,11 +1210,65 @@ class Costs:
             split[part] = n * self.layer_mean(role, part, rows, kv)
         total = self.get(role, "forward", None, rows, kv)
         split["unattributed"] = total - sum(split.values())
-        return {"total": total, **split}
+        res = {"total": total, **split}
+        self._call_cache[ck] = res
+        return res
+
+
+def calls_with_fate(rounds: list[dict], speculative: bool = True) -> list[tuple]:
+    """Same call stream as ``calls_from_rounds``, tagged with each call's fate.
+
+    Returns ``(role, rows, kv, lm_rows, fate)`` where ``fate`` is one of:
+      ``prefill``          kv == 0 (round-0 prompt processing)
+      ``verify``           target decode/verify step (kv > 0)
+      ``useful_draft``     draft token accepted by target (j < accepted)
+      ``rejected_draft``   first draft token where target disagreed (j == accepted)
+      ``discarded_tail``   drafted after first disagreement, never judged (j > accepted)
+
+    The five fates partition every forward call exactly, so their composed
+    costs sum to ``clear_per_token`` with zero double-counting.
+    """
+    calls = []
+    if not speculative:
+        for i, r in enumerate(rounds):
+            n = r["prefix_len"]
+            if i == 0:
+                calls.append(("target", n, 0, 1, "prefill"))
+            else:
+                calls.append(("target", 1, n - 1, 1, "verify"))
+        return calls
+
+    prev = None
+    for i, r in enumerate(rounds):
+        n, k = r["prefix_len"], r["proposed"]
+        acc = r.get("accepted", 0)
+        for j in range(k):
+            if j == 0:
+                if i == 0:
+                    calls.append(("draft", n, 0, 1, "prefill"))
+                    continue
+                q = 2 if prev["accepted"] == prev["proposed"] else 1
+                kv = n - q
+            else:
+                q, kv = 1, n + j - 1
+            if j < acc:
+                fate = "useful_draft"
+            elif j == acc:
+                fate = "rejected_draft"
+            else:
+                fate = "discarded_tail"
+            calls.append(("draft", q, kv, 1, fate))
+        if i == 0:
+            calls.append(("target", n + k, 0, k + 1, "prefill"))
+        else:
+            calls.append(("target", k + 1, n - 1, k + 1, "verify"))
+        prev = r
+    return calls
 
 
 def compose(costs: Costs, rows: list[dict]) -> list[dict]:
-    """Per strategy: CLEAR cost per emitted token, total and broken down.
+    """Per strategy: CLEAR cost per emitted token, total, per-component,
+    per-phase (draft/verify/prefill), and useful-vs-discarded draft split.
 
     ``rows`` are a sweep's per-prompt rows (from ``run_baseline.py``). The
     per-prompt result is averaged the same way ``analyze.py`` averages
@@ -1190,35 +1282,80 @@ def compose(costs: Costs, rows: list[dict]) -> list[dict]:
     out = []
     for name, group in by.items():
         spec = name != "autoregressive"
-        per_tok, parts = [], {}
+        per_tok: list[float] = []
+        parts: dict[str, list[float]] = {}
+        phase_lists: dict[str, list[float]] = {"draft": [], "verify": [], "prefill": []}
+        fate_lists: dict[str, list[float]] = {
+            "prefill": [], "verify": [], "useful_draft": [],
+            "rejected_draft": [], "discarded_tail": [], "discarded_draft": [],
+        }
+        useful_comp: dict[str, list[float]] = {}
+        discarded_comp: dict[str, list[float]] = {}
         weights: dict[tuple, float] = {}
         for r in group:
             total = 0.0
             split: dict[str, float] = {}
-            scale = 1.0 / ((r["new_tokens"] or 1) * len(group))
-            for role, q, kv, lm in calls_from_rounds(r["round_detail"], spec):
+            ph = {"draft": 0.0, "verify": 0.0, "prefill": 0.0}
+            fa = {"prefill": 0.0, "verify": 0.0, "useful_draft": 0.0,
+                  "rejected_draft": 0.0, "discarded_tail": 0.0}
+            u_comp: dict[str, float] = {}
+            d_comp: dict[str, float] = {}
+            tokens = r["new_tokens"] or 1
+            scale = 1.0 / (tokens * len(group))
+            for role, q, kv, lm, fate in calls_with_fate(r["round_detail"], spec):
                 c = costs.call(role, q, kv, lm)
-                total += c["total"]
+                ctot = c["total"]
+                total += ctot
+                fa[fate] += ctot
+                if fate == "prefill":
+                    ph["prefill"] += ctot
+                elif role == "draft":
+                    ph["draft"] += ctot
+                else:
+                    ph["verify"] += ctot
                 for ident, w in costs.total_terms(role, q, kv):
                     weights[ident] = weights.get(ident, 0.0) + w * scale
                 for k, v in c.items():
-                    if k != "total":
-                        split[f"{role}.{k}"] = split.get(f"{role}.{k}", 0.0) + v
-            tokens = r["new_tokens"] or 1
+                    if k == "total":
+                        continue
+                    rk = f"{role}.{k}"
+                    split[rk] = split.get(rk, 0.0) + v
+                    if fate == "useful_draft":
+                        u_comp[rk] = u_comp.get(rk, 0.0) + v
+                    elif fate in ("rejected_draft", "discarded_tail"):
+                        d_comp[rk] = d_comp.get(rk, 0.0) + v
             per_tok.append(total / tokens)
             for k, v in split.items():
                 parts.setdefault(k, []).append(v / tokens)
+            for k, v in ph.items():
+                phase_lists[k].append(v / tokens)
+            for k, v in fa.items():
+                fate_lists[k].append(v / tokens)
+            fate_lists["discarded_draft"].append(
+                (fa["rejected_draft"] + fa["discarded_tail"]) / tokens
+            )
+            for k, v in u_comp.items():
+                useful_comp.setdefault(k, []).append(v / tokens)
+            for k, v in d_comp.items():
+                discarded_comp.setdefault(k, []).append(v / tokens)
+        n_g = len(group)
         out.append({
             "strategy": name,
             "k": int(name.split("-")[1]) if name.startswith("coga-") else None,
-            "clear_per_token": statistics.mean(per_tok),
+            "clear_per_token": sum(per_tok) / n_g,
             # Repeatability of the forward measurements only. It leaves out
             # systematic error and prompt sampling, and totals at different K
             # share measurements, so compare two of them with diff_stderr().
             "clear_stderr": costs.combined_stderr(weights),
             "weights": weights,
-            "breakdown": {k: statistics.mean(v) for k, v in parts.items()},
-            "n_prompts": len(group),
+            "breakdown": {k: sum(v) / n_g for k, v in parts.items()},
+            "phase": {k: sum(v) / n_g for k, v in phase_lists.items()},
+            "waste": {
+                **{k: sum(v) / n_g for k, v in fate_lists.items()},
+                "useful_by_component": {k: sum(v) / n_g for k, v in useful_comp.items()},
+                "discarded_by_component": {k: sum(v) / n_g for k, v in discarded_comp.items()},
+            },
+            "n_prompts": n_g,
         })
     out.sort(key=lambda r: (r["strategy"] != "autoregressive", r["k"] is None,
                             r["k"] or 0, r["strategy"]))

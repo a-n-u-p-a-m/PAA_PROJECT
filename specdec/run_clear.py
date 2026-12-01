@@ -284,12 +284,11 @@ def main() -> None:
     out.parent.mkdir(parents=True, exist_ok=True)
     deadline = parse_deadline(args.deadline) if args.deadline else None
 
-    # ---- models and the energy counter -----------------------------------
-    if args.synthetic:
-        tok, draft, target = load_synthetic(args.device, "float32")
-    else:
-        tok, draft, target = load_pair(pair, args)
-
+    # ---- energy counter BEFORE model load, then models -------------------
+    # Measure idle draw before loading weights onto the GPU: on a T4, model
+    # transfers leave the card in P0 (~34.7 W) for several seconds instead of
+    # settled idle (~28 W), which drove launch-bound components' dynamic
+    # energy negative in earlier runs.
     probe, period, idle_w = None, None, None
     if args.device.startswith("cuda") and not args.no_energy:
         probe = EnergyProbe()
@@ -298,10 +297,15 @@ def main() -> None:
             period = sensor_period(probe)
             idle_w = probe.measure_idle_w()
             print(f"  counter updates every {period or float('nan'):.0f} ms; "
-                  f"idle draw {idle_w or float('nan'):.1f} W")
+                  f"settled idle draw {idle_w or float('nan'):.1f} W")
         else:
             print(f"energy unavailable, timing only: {probe.reason}")
             probe = None
+
+    if args.synthetic:
+        tok, draft, target = load_synthetic(args.device, "float32")
+    else:
+        tok, draft, target = load_pair(pair, args)
 
     # ---- 1. capture --------------------------------------------------------
     layers = {
@@ -335,24 +339,46 @@ def main() -> None:
     # forward pass, and the pick is cached, so the wrong one reads precise
     # and steady. These timings are what gate() checks every amplified
     # number against.
+    #
+    # Two clean passes after a short warmup: coarse wrappers (forward, layer)
+    # are timed separately from their child components so 8 nested Python hooks
+    # and CUDA event records do not inflate a layer's own span (which caused
+    # target/layer/L0 to read 0.58-0.69x on T4 in earlier runs).
     in_pass: dict[str, dict] = {}
     if not args.no_anchor:
-        timer = clear.InPassTimer(kv_bin=args.kv_bin, max_spans=args.in_pass_spans,
-                                  cuda=args.device.startswith("cuda"))
-        timer.attach(draft, "draft", layers["draft"])
-        timer.attach(target, "target", layers["target"])
         n_pass = max(1, min(args.in_pass_prompts, len(samples)))
-        print(f"\n1b. in-pass timing: {n_pass} prompt(s) at K={args.k}, every "
-              f"component timed by events where it actually runs")
+        print(f"\n1b. in-pass timing: {n_pass} prompt(s) at K={args.k}, coarse + "
+              f"fine passes after warmup")
         t0 = time.perf_counter()
-        with timer:
-            for s in samples[:n_pass]:
-                ids = encode(tok, s.prompt, args.device, not args.no_chat_template)
-                for k in args.k:
-                    speculative_generate(draft, target, ids, k=k, **gen)
-                if not args.no_ar:
-                    autoregressive_generate(target, ids, **gen)
-        in_pass = timer.results()
+        if samples:
+            warm_ids = encode(tok, samples[0].prompt, args.device,
+                              not args.no_chat_template)
+            warm_gen = dict(max_new_tokens=min(32, args.max_new_tokens),
+                            eos_token_id=tok.eos_token_id)
+            speculative_generate(draft, target, warm_ids, k=max(args.k), **warm_gen)
+            if not args.no_ar:
+                autoregressive_generate(target, warm_ids, **warm_gen)
+            if args.device.startswith("cuda"):
+                torch.cuda.synchronize()
+        coarse_set = ("forward", "layer")
+        fine_set = ("embed", "rope", "norm_in", "attn", "norm_post", "mlp",
+                    "norm", "lm_head")
+        for comp_group in (coarse_set, fine_set):
+            timer = clear.InPassTimer(kv_bin=args.kv_bin,
+                                      max_spans=args.in_pass_spans,
+                                      cuda=args.device.startswith("cuda"),
+                                      only=comp_group)
+            timer.attach(draft, "draft", layers["draft"])
+            timer.attach(target, "target", layers["target"])
+            with timer:
+                for s in samples[:n_pass]:
+                    ids = encode(tok, s.prompt, args.device,
+                                 not args.no_chat_template)
+                    for k in args.k:
+                        speculative_generate(draft, target, ids, k=k, **gen)
+                    if not args.no_ar:
+                        autoregressive_generate(target, ids, **gen)
+            in_pass.update(timer.results())
         print(f"  {len(in_pass)} keys timed in place, {time.perf_counter() - t0:.0f} s")
 
     # ---- 2. replay check ---------------------------------------------------
@@ -376,8 +402,10 @@ def main() -> None:
         "nf4_unquantized_dtype")}
     # Bumped whenever the measurement procedure changes, so --resume refuses
     # to mix numbers made two different ways in one file. Rev 2: empty_cache
-    # before each pilot, and a second pilot after the settle window.
-    settings["method_rev"] = 2
+    # before each pilot, and a second pilot after the settle window. Rev 3:
+    # settled pre-load idle_w and warmed-up two-pass InPassTimer free of
+    # nested-hook overhead.
+    settings["method_rev"] = 3
     blob = {
         "kind": "clear",
         "meta": {
@@ -491,12 +519,20 @@ def main() -> None:
         else:
             cost = f"{m['time_ms']:>10.4f} ms/call"
         ip = (in_pass.get(key.label) or {}).get("in_pass_ms")
+        lo_a, hi_a = clear.ANCHOR_BAND
         anchor = "" if not ip else (
             f"  anchor {m['time_ms'] / ip:4.2f}x"
-            + ("" if 0.8 <= m["time_ms"] / ip <= 1.2 else " !!"))
+            + ("" if lo_a <= m["time_ms"] / ip <= hi_a else " !!"))
         print(f"  [{i + 1:>4}/{len(keys)}] {key.label:<34} {cost}  "
               f"N={m['calls_per_trial']:<6} rsd {spread:<6}{anchor}"
               f"{'' if m['ok'] else '  !! ' + m['why']}", flush=True)
+        if (key.label == "draft/forward/q1/kv0"
+                and "T4" in (blob["meta"].get("device") or "")
+                and m["time_ms"] > 42.0):
+            print("  !! VM HOST WARNING: draft/forward/q1/kv0 took "
+                  f"{m['time_ms']:.1f} ms on T4 (expected 28-36 ms). The host "
+                  "CPU looks throttled -- restart the Kaggle session before "
+                  "spending hours on a full pass.", flush=True)
         if args.device.startswith("cuda") and i % 20 == 19:
             torch.cuda.empty_cache()
 

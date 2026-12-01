@@ -19,10 +19,15 @@ files don't exhibit).
 The two cnndm files are additionally `"complete": false` — they hit the
 200-minute deadline before finishing the full amplification pass.
 
-**What's still trustworthy:** the original T4 CLEAR passes at
-`clear-results/fp16/clear-qwen2.5-3b-float16.json` and
-`clear-results/nf4/clear-qwen2.5-3b-nf4.json` (gsm8k, K=1-8) both pass gate
-cleanly and are the basis for any component-attribution numbers in the
-report/slides. The raw sweep energy numbers for humaneval/cnndm/the K9-16
-extension (in `results/`) are unaffected by this — they come from the real
-NVML-metered pass, not CLEAR's replay, and are fine to use.
+**What's still trustworthy:** the raw NVML sweep energy numbers in `results/`
+(`3b-fp16.json`, `3b-nf4.json`, `humaneval-*`, `cnndm-*`, `3b-*-k9to16.json`,
+`7b-nf4.json`) are unaffected by this — they come from the real NVML-metered
+pass, not CLEAR's replay, and are valid when analyzed strictly per-device.
+
+**Note on earlier T4 CLEAR files (pre-Rev 3):** audit on Dec 1 confirmed that
+the earlier T4 CLEAR passes (`clear-results/fp16/clear-qwen2.5-3b-float16.json`
+and `clear-results/nf4/clear-qwen2.5-3b-nf4.json`) also fail `clear.gate()`
+(fp16 had `part slower than whole` + no in-pass timings; nf4 had 24 anchor
+misses from `InPassTimer` nested-hook L0 overhead, hot post-load `idle_watts`,
+and cross-session Kaggle VM CPU throttling). Both are superseded by the Rev 3
+Kaggle T4 CLEAR passes.

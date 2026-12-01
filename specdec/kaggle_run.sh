@@ -128,7 +128,9 @@ if [ "$RC" -eq 3 ]; then
     echo "!! do not quote numbers from them."
 fi
 python analyze.py "$SWEEP" --clear $CLEAR_FILES \
-    --csv "results/clear-curve-$QUANT.csv" 2>&1 | tee "results/clear-analysis-$QUANT.txt"
+    --csv "results/clear-curve-$QUANT.csv" \
+    --validation-csv "results/clear-validation-$QUANT.csv" \
+    --waste-csv "results/clear-waste-$QUANT.csv" 2>&1 | tee "results/clear-analysis-$QUANT.txt"
 python analyze.py "$SWEEP" --clear $CLEAR_FILES --clear-metric time_ms 2>&1 \
     | sed -n '/^CLEAR composition/,$p' > "results/clear-time-analysis-$QUANT.txt"
 echo "time composition written to results/clear-time-analysis-$QUANT.txt"
