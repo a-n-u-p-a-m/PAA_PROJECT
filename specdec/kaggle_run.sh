@@ -23,11 +23,10 @@ SRC="$(cd "$(dirname "$0")" && pwd)"
 WORK=/kaggle/working/specdec
 STAMP=$(date +%Y%m%d-%H%M)
 export HF_HOME=/kaggle/working/hf
-# cuBLAS chooses a kernel partly from the workspace it may use and caches the
-# choice per process. Fixing it makes the choice the same from run to run, so
-# a bad one is a stable fact the gate can catch instead of a lottery.
-# run_clear.py sets this too; here so every step in this script shares it.
-export CUBLAS_WORKSPACE_CONFIG=:4096:8
+# Leave CUBLAS_WORKSPACE_CONFIG unset so CLEAR uses the same cuBLAS kernels as
+# run_baseline.py (setting :4096:8 on PyTorch 2.11+cu130 slowed draft/forward
+# by +45% and inflated lm_head/q1 to 10.6 ms on Kaggle T4).
+unset CUBLAS_WORKSPACE_CONFIG
 
 say() { printf '\n======== [%s] %s\n' "$(date +%H:%M:%S)" "$*"; }
 

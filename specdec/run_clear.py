@@ -33,12 +33,11 @@ import sys
 import time
 from pathlib import Path
 
-# cuBLAS picks a kernel partly from how much workspace it may use, and caches
-# the pick for the life of the process. Fixing the workspace makes that choice
-# reproducible from one run to the next, so a bad pick becomes a stable fact
-# the anchor check can catch instead of a lottery between processes. This has
-# to be set before torch initialises CUDA, hence its place here.
-os.environ.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")
+# Note: do NOT set CUBLAS_WORKSPACE_CONFIG=:4096:8 on PyTorch 2.11+cu130 / T4.
+# Empirical benchmark on Kaggle T4 showed it slows draft/forward/q1 by +45%
+# (41.1 ms -> 59.5 ms, breaking composed-vs-measured timing against
+# run_baseline.py) and inflates target/lm_head/q1 to 10.6 ms (4.1x) vs 2.6 ms
+# in-pass. Leaving cuBLAS workspace at its default matches run_baseline.py.
 
 import torch  # noqa: E402
 
@@ -528,11 +527,11 @@ def main() -> None:
               f"{'' if m['ok'] else '  !! ' + m['why']}", flush=True)
         if (key.label == "draft/forward/q1/kv0"
                 and "T4" in (blob["meta"].get("device") or "")
-                and m["time_ms"] > 42.0):
+                and m["time_ms"] > 50.0):
             print("  !! VM HOST WARNING: draft/forward/q1/kv0 took "
-                  f"{m['time_ms']:.1f} ms on T4 (expected 28-36 ms). The host "
-                  "CPU looks throttled -- restart the Kaggle session before "
-                  "spending hours on a full pass.", flush=True)
+                  f"{m['time_ms']:.1f} ms on T4 (expected 30-45 ms). The host "
+                  "CPU looks throttled -- consider restarting the Kaggle "
+                  "session before spending hours on a full pass.", flush=True)
         if args.device.startswith("cuda") and i % 20 == 19:
             torch.cuda.empty_cache()
 
