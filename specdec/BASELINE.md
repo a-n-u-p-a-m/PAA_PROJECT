@@ -1,194 +1,148 @@
-# Baseline runbook
+# Baseline & Sweep Runbook (`run_baseline.py`)
 
-Phases 1–2 only: get the draft-verify pipeline running and produce the
-acceptance / tokens-per-round / latency curve over COGA-1…8. No energy, no
-CLEAR, no NVML.
+Step-by-step guide to running lossless speculative decoding sweeps (`COGA-1…8`, `COGA-9…16`, `DYGA-{1,4,20}`, and autoregressive `AR`) with optional NVML energy metering, predictive checkpointing, and curve analysis.
 
-That exclusion decides the hardware. The baseline measures **acceptance rate**
-and **tokens per round**, which are properties of the model pair and the
-prompts, not of the GPU — the same pair gives the same acceptance on a laptop
-and on an A100. Only `tok/s` is device-bound. So nothing here needs an energy
-counter, a locked clock, or a quiet GPU, and the devices ruled out for later
-phases are perfectly good now.
+- **Acceptance rate** and **tokens per round** are properties of the model pair and prompts (device-independent).
+- **Throughput (`tok/s`)** and **energy (`mJ/token`, wall & dynamic)** are strictly device-bound — never combine sweeps from different GPUs (e.g., Tesla T4 vs. NVIDIA A16) on the same axis.
 
 ---
 
-## Step 0 — what downloads, and what you install
+## Step 0 — Dependencies & Pre-Fetching
 
-**The code fetches models and data itself.** `run_baseline.py` pulls the
-checkpoints through `transformers` and the prompts through `datasets` on
-first use, then caches both. Qwen2.5 is ungated, so no HuggingFace token and
-no licence click-through — unlike the Llama pairs, which need an approved
-account.
+`run_baseline.py` downloads ungated Qwen2.5 checkpoints via `transformers` and datasets via `datasets` on first use (no HuggingFace token needed):
 
-| what | how much | handled by |
-|---|---|---|
-| pip packages (torch, transformers, bitsandbytes, datasets) | 2–3 GB | **you**, once |
-| Qwen2.5-3B + 0.5B weights | ~6.7 GB | code, on first run |
-| GSM8K | ~5 MB | code, on first run |
-| HumanEval | <1 MB | code, on first run |
-| CNN-DM, only if you use it | ~1.3 GB | code, on first run |
+| asset | size | handled by |
+|---|---:|---|
+| Python packages (`torch`, `transformers`, `bitsandbytes`, `datasets`, `pynvml`) | ~2–3 GB | `pip install -r requirements.txt` |
+| `Qwen2.5-3B-Instruct` + `Qwen2.5-0.5B-Instruct` | ~6.7 GB | auto-downloaded (or `prefetch.py`) |
+| `Qwen2.5-7B-Instruct` (for 7B scaling sweeps) | ~15 GB | auto-downloaded (or `prefetch.py`) |
+| GSM8K / HumanEval / CNN-DM | 5 MB / <1 MB / ~1.3 GB | auto-downloaded |
 
-So the only required manual step is `pip install -r requirements.txt`.
-
-Downloading *during* a run is still worth avoiding, because it hides inside
-what looks like a hang and costs metered time. `prefetch.py` separates it:
+Pre-download before metered GPU slots:
 
 ```bash
-python prefetch.py --check            # what's cached, what's missing
-python prefetch.py                    # pull the default pair + gsm8k
+python prefetch.py --check            # inspect cache status
+python prefetch.py                    # pull default qwen2.5-3b pair + gsm8k
 ```
 
-Three practical traps:
+Practical traps on hosted notebooks:
+- **Kaggle disables Internet by default:** enable *Internet* in the right-hand Notebook options sidebar (requires phone verification).
+- **Session-ephemeral caches:** point `HF_HOME` to persistent storage (`export HF_HOME=/kaggle/working/hf` on Kaggle) to avoid re-downloading 6.7 GB per session.
+- **NF4 does not shrink downloads:** `bitsandbytes` quantizes *after* downloading `fp16`/`bf16` safetensors.
 
-- **Kaggle disables internet by default.** Turn on *Internet* in the notebook
-  settings sidebar (it requires a phone-verified account) or every download
-  fails. This catches people out because the error looks like a network
-  problem rather than a setting.
-- **Hosted caches are per-session.** On Kaggle and Colab `~/.cache/huggingface`
-  dies with the session, so each fresh session re-pulls ~6.7 GB. Point
-  `HF_HOME` somewhere that persists first:
-  `export HF_HOME=/kaggle/working/hf`, or a mounted Drive folder on Colab.
-- **NF4 does not shrink the download.** bitsandbytes quantizes *after* loading
-  fp16 safetensors, so the 3B pull is ~6.7 GB whichever precision you run.
+---
 
-## Step 1 — local smoke test (~10 min, RTX 4050)
+## Step 1 — Correctness Gate & Local Smoke Test
+
+Always verify losslessness before running GPU sweeps:
 
 ```bash
 pip install -r requirements.txt
-python tests/test_lossless.py          # CPU, no downloads, ~1 min
+python tests/test_lossless.py                      # CPU, no downloads, ~1 min
+python run_baseline.py --profile local-4050 --selftest   # verifies exact match on real weights
 ```
 
-That must pass before anything else: it proves speculative decoding is
-emitting exactly what plain greedy would.
+Quick smoke test on a 6 GB laptop GPU (16 prompts × `{COGA-1,2,4,8}` × 128 tokens):
 
 ```bash
-python run_baseline.py --profile local-4050 --selftest
+python run_baseline.py --profile local-4050 --out results/smoke-4050.json
+python analyze.py results/smoke-4050.json
 ```
 
-Downloads Qwen2.5-3B + 0.5B (~7.2 GB, ungated — no HF token needed), loads the
-target at NF4 to fit 6 GB, and re-checks losslessness on the *real* models.
+---
+
+## Step 2 — Full Energy-Metered Sweeps (Tesla T4 / A16)
+
+For validated energy measurements, run on an uncontested Volta+ GPU (e.g., Kaggle Tesla T4, CC 7.5, with `CUDA_VISIBLE_DEVICES=0` — never run two energy jobs concurrently on `T4 x2` because host CPU dispatch contention skews draft timing and energy).
 
 ```bash
-python run_baseline.py --profile local-4050
-python analyze.py results/qwen2.5-3b-nf4-gsm8k.json
+# Check NVML energy counter, tick period, and <10% RSD stability first
+python probe_env.py --json results/env.json
+
+# Full 256-prompt GSM8K sweep (NF4 target, fp16 unquantized lm_head via default --nf4-unquantized-dtype compute)
+python run_baseline.py --profile kaggle-t4 --quant nf4 --energy \
+    --out results/3b-nf4.json --resume
+
+# Matched FP16 target sweep (fits comfortably in 7.57 GB on 14.7 GB T4)
+python run_baseline.py --profile kaggle-t4 --quant float16 --energy \
+    --out results/3b-fp16.json --resume
 ```
 
-16 prompts × {COGA-1,2,4,8} × 128 tokens, roughly 6 minutes at ~30 tok/s.
-Enough to see a real acceptance curve and confirm the whole path works.
+**Why we sweep both NF4 and FP16:** Although NF4 beats FP16 in autoregressive decoding (`q=1`, `−17%` wall energy on T4), under speculative verification (`q = K+1 ≥ 2`) `bitsandbytes` switches from `gemv_4bit` (`40 W`) to `dequant_4bit + cuBLAS GEMM` (`68 W`), flipping the winner so **FP16 beats NF4 by −11% to −16% wall energy (`−23%` dynamic) at `K=5`**.
 
-On Windows, `bitsandbytes>=0.43` ships CUDA wheels, so NF4 works — but if the
-import fails, run `--quant float16 --config qwen2.5-1.5b` instead (4.7 G,
-still fits) and move the 3B run to Kaggle.
-
-## Step 2 — the real sweep (~85 min, Kaggle P100)
+### Additional Sweep Modes
 
 ```bash
-python run_baseline.py --profile kaggle-p100 --out results/baseline.json --resume
-python analyze.py results/baseline.json --csv baseline.csv
+# Zero-shot cross-task sweeps (HumanEval / CNN-DM)
+python run_baseline.py --profile kaggle-t4 --dataset humaneval --limit 64 --energy \
+    --out results/t4-3b-nf4-humaneval64.json --resume
+python run_baseline.py --profile kaggle-t4 --dataset cnndm --limit 64 --energy \
+    --out results/t4-3b-nf4-cnndm64.json --resume
+
+# High-K bracket (COGA-9..16)
+python run_baseline.py --profile kaggle-t4 --limit 64 --energy \
+    --strategy coga-9 coga-10 coga-11 coga-12 coga-13 coga-14 coga-15 coga-16 \
+    --out results/t4-3b-nf4-k9to16-scout64.json --resume
+
+# Adaptive DYGA ablation (evaluated separately from constant-K curves)
+python run_baseline.py --profile kaggle-t4 --limit 64 --energy \
+    --strategy dyga-1 dyga-4 dyga-20 \
+    --out results/t4-3b-nf4-gsm8k-dyga64.json --resume
 ```
 
-Full 256 GSM8K prompts × COGA-1…8 × 256 new tokens.
+*(Note: Kaggle P100 is CC 6.0 and has **no** NVML energy counter — use `--profile kaggle-p100` only if you want fast latency/acceptance sweeps without `--energy`.)*
 
-**Use the P100, not the T4.** It is the device to avoid for energy work — CC
-6.0 is pre-Volta and has no energy counter at all — but at 732 GB/s it is more
-than twice the T4's bandwidth, and the baseline does not measure energy. The
-same sweep is 85 minutes on a P100 against 3.3 hours on a T4. Pick it
-deliberately for this phase and avoid it later.
+---
 
-NF4 is the right precision here too, and not only for memory: batch-1 decode
-is bandwidth-bound, so reading ~3× fewer weight bytes is a straight speedup.
-It is also the precision Dutta et al. used.
+## Checkpointing Against Fixed Session Deadlines
 
-`--resume` appends each row to `results/baseline.jsonl` as it completes, so a
-dropped session costs one row rather than the run. Re-issue the identical
-command to continue. See **Checkpointing** below for fixed-length slots.
-
-## Checkpointing against a hard time limit
-
-Inside a 2 h GPU slot, pass a deadline and the run lands rather than crashes:
+Every completed row is appended immediately to `<out>.jsonl`, with settings fingerprinted in `<out>.meta.json`:
 
 ```bash
-python run_baseline.py --profile rtxpro-48 --energy \
-    --deadline 110m --out results/f-3b.json --resume
+python run_baseline.py --profile kaggle-t4 --energy \
+    --deadline 110m --reserve 3 --out results/run.json --resume
 ```
 
-It finishes the unit in flight, writes the merged JSON, prints what is left
-and the exact command to continue. Three things make that work:
+- **Predictive deadline:** Stops before starting a unit that would exceed `--deadline` minus `--reserve` (default `3 min`), writing a clean merged JSON and printing the resume command.
+- **Signal handling:** First `SIGTERM` finishes the in-flight prompt cleanly and writes output; a second exits immediately.
+- **Settings fingerprint (`.meta.json`):** Resuming with changed precision, prompt limit, or token budget is refused unless `--force-resume` is explicitly passed. Truncated trailing lines after a hard kill are dropped automatically.
+- **Prompt-major ordering (default):** Runs all strategies on prompt 1, then prompt 2, etc., so any partial run still covers every $K$ value across a clean prompt subset (override with `--order strategy-major`).
 
-**The deadline is predictive.** It stops when the *next* unit would not fit,
-using the observed mean unit time plus `--reserve` (3 min default), rather
-than when the clock has already run out. Being killed mid-write leaves a
-truncated line and no merged result.
+---
 
-**Signals are caught.** Slots and notebooks end with SIGTERM, then SIGKILL a
-few seconds later. The first signal becomes a clean stop after the current
-unit; a second exits immediately.
+## Step 3 — Analyzing Curves (`analyze.py`)
 
-**Resuming into the wrong run is refused.** Each log carries a `.meta.json`
-fingerprint of the settings that produced it. Resume with a different
-precision, prompt limit or token budget and it stops and names the field that
-changed, rather than silently appending rows that are not comparable:
+```bash
+# Coarse NVML sweep table + CSV
+python analyze.py results/3b-nf4.json --csv results/curve.csv
 
-```
-refusing to resume run.jsonl: the settings changed.
-      max_new_tokens: log has 128, now 64
-```
-
-Override with `--force-resume` only if you are certain. A truncated last line
-from a hard kill is detected and dropped on resume, so the log stays parseable.
-
-### Ordering matters more than it looks
-
-By default the sweep is **prompt-major**: every strategy on prompt 1, then
-every strategy on prompt 2. If the slot ends at 60%, you are left with all
-eight K values over fewer prompts — a complete, noisier energy-vs-K curve.
-Strategy-major (`--order strategy-major`) would instead give a precise curve
-over K=1…5 and nothing at all for 6…8, which cannot be plotted. Same total
-work either way; only the shape of a partial result differs.
-
-## Step 3 — read the curve
-
-`analyze.py` prints one row per K:
-
-```
-    K   accept  tok/round     tok/s   speedup   draft%  draft fwd/tok
-   AR        -       1.00      30.1      1.00        -           0.00
-    1    72.4%       1.72      34.8      1.16     27.8           0.58
-    ...
-  latency-optimal   K = 4
-  least draft work  K = 1
+# Full CLEAR composition, composed-vs-measured validation, and useful-vs-discarded waste
+python analyze.py results/3b-nf4.json \
+    --clear results/clear-t4-3b-nf4.json \
+    --csv results/mvp-nf4-256p-curve.csv \
+    --validation-csv results/mvp-nf4-256p-validation.csv \
+    --waste-csv results/mvp-nf4-256p-waste.csv
 ```
 
-What to look for, and what each column is for later:
+What to inspect in the output:
+- **`accept`** should decline monotonically with $K$ (a non-monotonic jump indicates a rollback bug).
+- **`tok/round`** must lie strictly within `[1, K+1]`.
+- **`draft fwd/tok`** tracks draft forward passes per emitted token — the driver of the upward turn in $E(K)$.
+- **Latency vs. Energy Optima:** Notice that throughput peaks earlier (`K=3` on T4 GSM8K) than wall/dynamic energy (`K=5`), creating a `+36.6%` dynamic-energy trap on FP16 GSM8K (`+31.8%` on NF4 HumanEval) if tuned purely for latency.
+- **Device & precision guard:** `analyze.py` refuses to merge JSONs from different GPUs, precisions, or datasets unless `--allow-mixed` is passed.
 
-- **accept** should fall monotonically as K rises. If it does not, something
-  is wrong with the rollback.
-- **tok/round** must stay inside [1, K+1]. The tests enforce this, but it is
-  worth eyeballing on real models.
-- **latency-optimal K** is the headline baseline result.
-- **draft fwd/tok** is draft forward passes per emitted token. It is the term
-  the energy curve will be dominated by, so it is the best preview you get of
-  where E(K) turns upward — and it comes free from this phase.
+Every sweep records per-round `round_detail` (`proposed`, `accepted`, `context_len`) for every prompt, giving `analyze.py --clear` the exact execution counts $N_{\text{component}}(K)$ needed to compose $E(K)$ without re-running CLEAR per $K$ or per task.
 
-## What this leaves ready
+---
 
-The sweep writes per-round detail (`round_detail`) for every prompt: how many
-tokens were proposed and accepted in each round. That is exactly the
-`N_component(K)` execution count the energy phase needs, which is why CLEAR
-later does not have to be re-run per K — component energy gets measured once
-and composed against these counts.
+## Troubleshooting
 
-So the baseline is not just a warm-up. Done properly at 256 prompts, it is
-half of the final result.
-
-## If something looks wrong
-
-| symptom | cause |
+| symptom | cause & fix |
 |---|---|
-| `--selftest` fails | the port is broken; do not trust any number from it |
-| acceptance ~0% at every K | tokenizer mismatch, or the draft loaded in the wrong dtype |
-| acceptance 100% at every K | draft and target are the same checkpoint |
-| CUDA OOM on the 4050 | close the browser; or drop to `--config qwen2.5-1.5b` |
-| `no kernel image is available` | torch too old for the GPU; only an issue on Blackwell |
-| speedup < 1 everywhere | expected on a bandwidth-starved card at small K — check `tok/round` is above 1 before suspecting a bug |
+| `--selftest` fails | Speculative loop does not match greedy AR; do not trust any numbers until fixed |
+| Acceptance ~0% at all $K$ | Tokenizer mismatch or wrong draft dtype (`run_baseline.py` checks vocab equality) |
+| Acceptance 100% at all $K$ | Draft and target point to the same checkpoint |
+| NF4 sweep unexpectedly slow (~16 tok/s) | Old `--nf4-unquantized-dtype checkpoint` left `lm_head` in `bf16` (4.6× penalty on T4); keep the default `compute` (`float16`) |
+| `refusing to merge incompatible sweeps` | Input JSONs span different GPUs, precisions, or datasets; analyze per device |
+| `no kernel image is available` | PyTorch build predates GPU architecture (e.g., Blackwell `sm_120` needs torch ≥ 2.7 / cu128) |
+| `nvmlDeviceGetTotalEnergyConsumption` unavailable | Pre-Volta GPU (e.g., P100 CC 6.0); omit `--energy` or switch to T4/A16 |
