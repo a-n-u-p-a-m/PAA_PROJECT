@@ -1,0 +1,516 @@
+NVML energy counter on physical GPU 0
+  counter updates every 101 ms; settled idle draw 29.5 W
+loading target Qwen/Qwen2.5-3B-Instruct  (nf4)
+
+Loading weights:   0%|          | 0/434 [00:00<?, ?it/s]
+Loading weights:   0%|          | 1/434 [00:00<04:02,  1.79it/s]
+Loading weights:   1%|          | 3/434 [00:00<01:21,  5.32it/s]
+Loading weights:   3%|▎         | 11/434 [00:00<00:19, 21.70it/s]
+Loading weights:   4%|▍         | 17/434 [00:00<00:14, 29.06it/s]
+Loading weights:   6%|▋         | 28/434 [00:01<00:08, 48.69it/s]
+Loading weights:   9%|▉         | 40/434 [00:01<00:06, 60.73it/s]
+Loading weights:  12%|█▏        | 51/434 [00:01<00:05, 73.01it/s]
+Loading weights:  15%|█▍        | 63/434 [00:01<00:04, 77.24it/s]
+Loading weights:  17%|█▋        | 75/434 [00:01<00:04, 79.83it/s]
+Loading weights:  20%|█▉        | 85/434 [00:01<00:04, 84.66it/s]
+Loading weights:  22%|██▏       | 94/434 [00:01<00:04, 78.22it/s]
+Loading weights:  24%|██▎       | 103/434 [00:01<00:04, 74.40it/s]
+Loading weights:  26%|██▌       | 112/434 [00:02<00:04, 77.87it/s]
+Loading weights:  28%|██▊       | 123/434 [00:02<00:03, 85.87it/s]
+Loading weights:  31%|███       | 133/434 [00:02<00:03, 89.68it/s]
+Loading weights:  33%|███▎      | 143/434 [00:02<00:03, 83.19it/s]
+Loading weights:  35%|███▌      | 152/434 [00:02<00:03, 78.72it/s]
+Loading weights:  37%|███▋      | 161/434 [00:02<00:03, 74.04it/s]
+Loading weights:  40%|███▉      | 173/434 [00:02<00:03, 77.75it/s]
+Loading weights:  43%|████▎     | 185/434 [00:02<00:03, 80.30it/s]
+Loading weights:  45%|████▌     | 196/434 [00:02<00:02, 87.45it/s]
+Loading weights:  48%|████▊     | 208/434 [00:03<00:02, 86.69it/s]
+Loading weights:  51%|█████     | 220/434 [00:03<00:02, 86.18it/s]
+Loading weights:  53%|█████▎    | 231/434 [00:03<00:02, 91.98it/s]
+Loading weights:  56%|█████▌    | 243/434 [00:03<00:02, 89.65it/s]
+Loading weights:  59%|█████▉    | 255/434 [00:03<00:02, 88.41it/s]
+Loading weights:  62%|██████▏   | 267/434 [00:03<00:01, 87.66it/s]
+Loading weights:  64%|██████▍   | 279/434 [00:03<00:01, 87.17it/s]
+Loading weights:  66%|██████▋   | 288/434 [00:04<00:01, 86.96it/s]
+Loading weights:  68%|██████▊   | 297/434 [00:04<00:01, 79.66it/s]
+Loading weights:  71%|███████   | 306/434 [00:04<00:01, 72.49it/s]
+Loading weights:  73%|███████▎  | 316/434 [00:04<00:01, 77.44it/s]
+Loading weights:  75%|███████▌  | 327/434 [00:04<00:01, 85.50it/s]
+Loading weights:  78%|███████▊  | 337/434 [00:04<00:01, 89.00it/s]
+Loading weights:  80%|███████▉  | 347/434 [00:04<00:01, 83.08it/s]
+Loading weights:  82%|████████▏ | 356/434 [00:04<00:00, 78.79it/s]
+Loading weights:  84%|████████▍ | 365/434 [00:05<00:00, 73.74it/s]
+Loading weights:  87%|████████▋ | 376/434 [00:05<00:00, 82.53it/s]
+Loading weights:  89%|████████▉ | 387/434 [00:05<00:00, 89.19it/s]
+Loading weights:  91%|█████████▏| 397/434 [00:05<00:00, 91.93it/s]
+Loading weights:  94%|█████████▍| 407/434 [00:05<00:00, 83.12it/s]
+Loading weights:  96%|█████████▌| 416/434 [00:05<00:00, 76.87it/s]
+Loading weights:  98%|█████████▊| 424/434 [00:05<00:00, 75.41it/s]
+Loading weights: 100%|██████████| 434/434 [00:05<00:00, 74.62it/s]
+loading draft  Qwen/Qwen2.5-0.5B-Instruct  (float16)
+
+Loading weights:   0%|          | 0/290 [00:00<?, ?it/s]
+Loading weights:   0%|          | 1/290 [00:00<00:54,  5.28it/s]
+Loading weights:  63%|██████▎   | 183/290 [00:00<00:00, 754.54it/s]
+Loading weights:  97%|█████████▋| 282/290 [00:00<00:00, 785.05it/s]
+Loading weights: 100%|██████████| 290/290 [00:00<00:00, 691.39it/s]
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+
+1. capture: 8 gsm8k prompts x K=[1, 2, 3, 4, 5, 6, 7, 8] + autoregressive, 256 tokens; layers draft [0, 12, 23], target [0, 18, 35]
+  prompt 1/8 (98 tokens) -> 375 keys, 119 s
+  prompt 2/8 (69 tokens) -> 375 keys, 236 s
+  prompt 3/8 (106 tokens) -> 375 keys, 359 s
+  prompt 4/8 (82 tokens) -> 375 keys, 463 s
+  prompt 5/8 (75 tokens) -> 375 keys, 585 s
+  prompt 6/8 (93 tokens) -> 375 keys, 711 s
+  prompt 7/8 (61 tokens) -> 375 keys, 828 s
+  prompt 8/8 (92 tokens) -> 375 keys, 955 s
+
+1b. in-pass timing: 1 prompt(s) at K=[1, 2, 3, 4, 5, 6, 7, 8], coarse + fine passes after warmup
+  375 keys timed in place, 241 s
+
+2. replay check
+  1395/1395 replays reproduce their output exactly
+
+2b. meter check: does reading the counter change the reading?
+  reference                      poll  reads/s  idle W      W    mJ/call  ms/call    rsd
+  draft/forward/q2/kv0            2ms      216    40.3   36.4   1223.479   33.452   1.6%
+  draft/forward/q2/kv0           20ms       43    29.9   36.0   1161.711   32.232   0.7%
+  draft/forward/q2/kv0          100ms       10    28.5   35.6   1142.444   31.992   1.2%
+  target/attn/L0/q2/kv0           2ms      198    30.0   32.4     31.845    0.984   1.6%
+  target/attn/L0/q2/kv0          20ms       43    29.2   31.6     30.987    0.978   1.6%
+  target/attn/L0/q2/kv0         100ms       10    28.9   32.0     30.841    0.965   2.9%
+
+3. amplify 375 keys, 1.5 s settle + 5 tick-aligned trials of >=2019 ms each: roughly 79 min
+  [   1/375] draft/forward/q1/kv0                 1233.715 mJ/call    34.702 ms   35.5 W  meter  +2.4%  N=119    rsd 1.4%    anchor 0.96x
+  [   2/375] draft/forward/q1/kv1                 1235.122 mJ/call    34.566 ms   35.5 W  meter  -0.1%  N=125    rsd 1.3%    anchor 0.96x
+  [   3/375] draft/forward/q1/kv2                 1243.379 mJ/call    34.975 ms   35.6 W  meter  +3.9%  N=118    rsd 1.5%    anchor 0.97x
+  [   4/375] draft/forward/q2/kv0                 1126.295 mJ/call    32.240 ms   34.9 W  meter  +2.9%  N=118    rsd 0.5%    anchor 0.95x
+  [   5/375] draft/forward/q2/kv1                 1142.577 mJ/call    32.576 ms   35.1 W  meter  +3.4%  N=117    rsd 0.8%    anchor 0.96x
+  [   6/375] draft/forward/q2/kv2                 1133.665 mJ/call    31.979 ms   35.3 W  meter  -0.5%  N=122    rsd 1.7%    anchor 0.93x
+  [   7/375] draft/prefill/prefill                1532.294 mJ/call    39.109 ms   38.9 W  meter  +2.1%  N=120    rsd 0.6%    anchor 1.00x
+  [   8/375] draft/layer/L0/q1/kv0                  45.560 mJ/call     1.356 ms   33.6 W  meter  +3.0%  N=1556   rsd 0.7%    anchor 0.89x
+  [   9/375] draft/layer/L0/q1/kv1                  45.323 mJ/call     1.343 ms   33.7 W  meter  +3.8%  N=1566   rsd 1.1%    anchor 0.88x
+  [  10/375] draft/layer/L0/q1/kv2                  45.252 mJ/call     1.328 ms   34.1 W  meter  +4.0%  N=1591   rsd 1.3%    anchor 0.85x
+  [  11/375] draft/layer/L0/q2/kv0                  41.068 mJ/call     1.230 ms   33.4 W  meter  +2.0%  N=1720   rsd 1.1%    anchor 0.88x
+  [  12/375] draft/layer/L0/q2/kv1                  41.311 mJ/call     1.230 ms   33.7 W  meter  +2.8%  N=1714   rsd 0.9%    anchor 0.86x
+  [  13/375] draft/layer/L0/q2/kv2                  41.234 mJ/call     1.223 ms   33.6 W  meter  +1.1%  N=1709   rsd 1.6%    anchor 0.86x
+  [  14/375] draft/layer/L12/q1/kv0                 44.690 mJ/call     1.324 ms   33.6 W  meter  +3.7%  N=1577   rsd 2.1%    anchor 0.91x
+  [  15/375] draft/layer/L12/q1/kv1                 43.849 mJ/call     1.298 ms   33.8 W  meter  -1.2%  N=1616   rsd 2.3%    anchor 0.93x
+  [  16/375] draft/layer/L12/q1/kv2                 44.465 mJ/call     1.314 ms   33.9 W  meter  +3.5%  N=1606   rsd 1.6%    anchor 0.91x
+  [  17/375] draft/layer/L12/q2/kv0                 40.008 mJ/call     1.205 ms   33.1 W  meter  +2.3%  N=1735   rsd 1.5%    anchor 0.90x
+  [  18/375] draft/layer/L12/q2/kv1                 41.020 mJ/call     1.232 ms   33.3 W  meter  +4.0%  N=1716   rsd 1.4%    anchor 0.91x
+  [  19/375] draft/layer/L12/q2/kv2                 41.643 mJ/call     1.249 ms   33.5 W  meter  +3.8%  N=1696   rsd 1.3%    anchor 0.91x
+  [  20/375] draft/layer/L23/q1/kv0                 44.163 mJ/call     1.315 ms   33.4 W  meter  +2.8%  N=1597   rsd 1.6%    anchor 0.91x
+  [  21/375] draft/layer/L23/q1/kv1                 44.775 mJ/call     1.326 ms   33.7 W  meter  +3.6%  N=1584   rsd 0.7%    anchor 0.93x
+  [  22/375] draft/layer/L23/q1/kv2                 44.367 mJ/call     1.313 ms   33.9 W  meter  +4.1%  N=1605   rsd 0.8%    anchor 0.91x
+  [  23/375] draft/layer/L23/q2/kv0                 40.037 mJ/call     1.208 ms   33.1 W  meter  +3.4%  N=1732   rsd 1.2%    anchor 0.90x
+  [  24/375] draft/layer/L23/q2/kv1                 40.562 mJ/call     1.219 ms   33.3 W  meter  +1.4%  N=1708   rsd 2.4%    anchor 0.92x
+  [  25/375] draft/layer/L23/q2/kv2                 41.355 mJ/call     1.237 ms   33.4 W  meter  +2.8%  N=1695   rsd 1.6%    anchor 0.92x
+  [  26/375] draft/attn/L0/q1/kv0                   23.488 mJ/call     0.783 ms   30.0 W  meter  +4.3%  N=2686   rsd 0.7%    anchor 0.82x
+  [  27/375] draft/attn/L0/q1/kv1                   23.248 mJ/call     0.771 ms   30.2 W  meter  +2.4%  N=2730   rsd 1.5%    anchor 0.81x
+  [  28/375] draft/attn/L0/q1/kv2                   24.416 mJ/call     0.796 ms   30.7 W  meter  +5.0%  N=2650   rsd 1.5%    anchor 0.79x
+  [  29/375] draft/attn/L0/q2/kv0                   20.299 mJ/call     0.678 ms   29.9 W  meter  +1.3%  N=3099   rsd 0.9%    anchor 0.81x
+  [  30/375] draft/attn/L0/q2/kv1                   20.692 mJ/call     0.684 ms   30.1 W  meter  +5.6%  N=3094   rsd 1.3%    anchor 0.82x
+  [  31/375] draft/attn/L0/q2/kv2                   20.383 mJ/call     0.672 ms   30.4 W  meter  +0.8%  N=3138   rsd 1.0%    anchor 0.78x
+  [  32/375] draft/attn/L12/q1/kv0                  23.213 mJ/call     0.779 ms   29.8 W  meter  +1.6%  N=2618   rsd 4.9%    anchor 0.88x
+  [  33/375] draft/attn/L12/q1/kv1                  23.854 mJ/call     0.793 ms   30.0 W  meter  +7.3%  N=2666   rsd 1.2%    anchor 0.87x
+  [  34/375] draft/attn/L12/q1/kv2                  23.860 mJ/call     0.784 ms   30.4 W  meter  +0.8%  N=2683   rsd 0.9%    anchor 0.88x
+  [  35/375] draft/attn/L12/q2/kv0                  19.622 mJ/call     0.659 ms   29.8 W  meter  +1.0%  N=3182   rsd 0.8%    anchor 0.82x
+  [  36/375] draft/attn/L12/q2/kv1                  19.816 mJ/call     0.657 ms   30.1 W  meter  +2.6%  N=3196   rsd 1.5%    anchor 0.85x
+  [  37/375] draft/attn/L12/q2/kv2                  20.922 mJ/call     0.692 ms   30.2 W  meter  +0.0%  N=3025   rsd 3.1%    anchor 0.85x
+  [  38/375] draft/attn/L23/q1/kv0                  23.423 mJ/call     0.792 ms   29.6 W  meter  -0.1%  N=2676   rsd 2.0%    anchor 0.89x
+  [  39/375] draft/attn/L23/q1/kv1                  23.169 mJ/call     0.779 ms   29.8 W  meter  +5.0%  N=2704   rsd 0.5%    anchor 0.87x
+  [  40/375] draft/attn/L23/q1/kv2                  23.488 mJ/call     0.772 ms   30.3 W  meter  +0.8%  N=2720   rsd 1.2%    anchor 0.85x
+  [  41/375] draft/attn/L23/q2/kv0                  19.839 mJ/call     0.670 ms   29.7 W  meter  +8.6%  N=3104   rsd 1.1%    anchor 0.87x
+  [  42/375] draft/attn/L23/q2/kv1                  20.494 mJ/call     0.682 ms   30.0 W  meter  +2.1%  N=3048   rsd 3.8%    anchor 0.85x
+  [  43/375] draft/attn/L23/q2/kv2                  20.360 mJ/call     0.673 ms   30.2 W  meter  +4.8%  N=3118   rsd 1.2%    anchor 0.83x
+  [  44/375] draft/mlp/L0/q1                         9.319 mJ/call     0.135 ms   68.9 W  meter  +1.4%  N=15591  rsd 1.0%    anchor 0.56x !!
+  [  45/375] draft/mlp/L0/q2                         9.273 mJ/call     0.134 ms   69.1 W  meter  +1.6%  N=15662  rsd 0.3%    anchor 0.53x !!
+  [  46/375] draft/mlp/L12/q1                        9.470 mJ/call     0.138 ms   68.3 W  meter  +1.4%  N=14935  rsd 1.3%    anchor 0.59x !!
+  [  47/375] draft/mlp/L12/q2                        9.319 mJ/call     0.137 ms   68.3 W  meter  +2.6%  N=15174  rsd 1.6%    anchor 0.56x !!
+  [  48/375] draft/mlp/L23/q1                        9.524 mJ/call     0.140 ms   67.9 W  meter  +2.0%  N=15026  rsd 1.2%    anchor 0.61x !!
+  [  49/375] draft/mlp/L23/q2                        9.337 mJ/call     0.137 ms   68.0 W  meter  +2.6%  N=15403  rsd 0.6%    anchor 0.57x !!
+  [  50/375] draft/norm_in/L0/q1                     3.392 mJ/call     0.109 ms   31.4 W  meter  +6.0%  N=19349  rsd 1.9%    anchor 0.52x !!
+  [  51/375] draft/norm_in/L0/q2                     3.353 mJ/call     0.107 ms   31.1 W  meter  -1.4%  N=19403  rsd 3.4%    anchor 0.50x !!
+  [  52/375] draft/norm_in/L12/q1                    3.345 mJ/call     0.109 ms   30.6 W  meter  +5.4%  N=19336  rsd 2.2%    anchor 0.53x !!
+  [  53/375] draft/norm_in/L12/q2                    3.309 mJ/call     0.109 ms   30.5 W  meter  +7.1%  N=19225  rsd 1.1%    anchor 0.52x !!
+  [  54/375] draft/norm_in/L23/q1                    3.217 mJ/call     0.107 ms   30.0 W  meter  +2.1%  N=19688  rsd 1.2%    anchor 0.53x !!
+  [  55/375] draft/norm_in/L23/q2                    3.276 mJ/call     0.109 ms   29.9 W  meter  +3.9%  N=19239  rsd 1.4%    anchor 0.52x !!
+  [  56/375] draft/norm_post/L0/q1                   3.134 mJ/call     0.106 ms   29.6 W  meter  +0.8%  N=19849  rsd 1.8%    anchor 0.54x !!
+  [  57/375] draft/norm_post/L0/q2                   3.227 mJ/call     0.109 ms   29.6 W  meter  +4.2%  N=18995  rsd 1.2%    anchor 0.55x !!
+  [  58/375] draft/norm_post/L12/q1                  3.168 mJ/call     0.108 ms   29.5 W  meter  +1.8%  N=19406  rsd 1.0%    anchor 0.55x !!
+  [  59/375] draft/norm_post/L12/q2                  3.193 mJ/call     0.108 ms   29.4 W  meter  +2.1%  N=19067  rsd 1.3%    anchor 0.55x !!
+  [  60/375] draft/norm_post/L23/q1                  3.125 mJ/call     0.107 ms   29.2 W  meter  +3.6%  N=19553  rsd 1.6%    anchor 0.55x !!
+  [  61/375] draft/norm_post/L23/q2                  3.175 mJ/call     0.108 ms   29.1 W  meter  +6.0%  N=19428  rsd 1.2%    anchor 0.54x !!
+  [  62/375] draft/lm_head/q1                      117.447 mJ/call     1.718 ms   68.9 W  meter  +5.6%  N=1221   rsd 1.7%    anchor 1.23x
+  [  63/375] draft/embed/q1                          0.496 mJ/call     0.017 ms   29.3 W  meter  +0.5%  N=124802 rsd 1.0%    anchor 0.19x !!
+  [  64/375] draft/embed/q2                          0.491 mJ/call     0.017 ms   29.4 W  meter  +2.2%  N=125606 rsd 1.7%    anchor 0.18x !!
+  [  65/375] draft/rope/q1                           3.995 mJ/call     0.138 ms   28.9 W  meter  +6.8%  N=15100  rsd 4.3%    anchor 0.57x !!
+  [  66/375] draft/rope/q2                           3.940 mJ/call     0.137 ms   28.9 W  meter  +5.1%  N=15412  rsd 1.2%    anchor 0.54x !!
+  [  67/375] draft/norm/q1                           3.123 mJ/call     0.107 ms   29.1 W  meter  +1.4%  N=19480  rsd 1.6%    anchor 0.55x !!
+  [  68/375] draft/norm/q2                           3.177 mJ/call     0.108 ms   29.3 W  meter  +2.5%  N=19416  rsd 1.4%    anchor 0.54x !!
+  [  69/375] target/forward/q1/kv0                2767.452 mJ/call    70.278 ms   39.2 W  meter  +2.7%  N=126    rsd 0.8%    anchor 0.96x
+  [  70/375] target/forward/q1/kv1                2793.894 mJ/call    70.726 ms   39.6 W  meter  +3.2%  N=123    rsd 0.7%    anchor 0.97x
+  [  71/375] target/forward/q1/kv2                2892.431 mJ/call    70.675 ms   41.2 W  meter  +0.6%  N=121    rsd 1.0%    anchor 0.97x
+  [  72/375] target/forward/q2/kv0                3587.948 mJ/call    65.966 ms   54.4 W  meter  +4.9%  N=117    rsd 1.3%    anchor 0.95x
+  [  73/375] target/forward/q2/kv1                3901.081 mJ/call    65.621 ms   59.0 W  meter  +0.3%  N=123    rsd 1.9%    anchor 0.94x
+  [  74/375] target/forward/q2/kv2                3963.085 mJ/call    66.570 ms   59.5 W  meter  +2.5%  N=120    rsd 1.1%    anchor 0.95x
+  [  75/375] target/forward/q3/kv0                4493.350 mJ/call    66.342 ms   67.7 W  meter  +1.2%  N=125    rsd 1.2%    anchor 0.96x
+  [  76/375] target/forward/q3/kv1                4431.894 mJ/call    65.495 ms   67.7 W  meter  +1.3%  N=119    rsd 0.7%    anchor 0.95x
+  [  77/375] target/forward/q3/kv2                4529.736 mJ/call    66.620 ms   67.7 W  meter  +2.9%  N=117    rsd 0.8%    anchor 0.96x
+  [  78/375] target/forward/q4/kv0                4571.964 mJ/call    67.511 ms   67.7 W  meter  +3.6%  N=117    rsd 0.5%    anchor 0.97x
+  [  79/375] target/forward/q4/kv1                4515.513 mJ/call    66.550 ms   67.6 W  meter  +1.2%  N=123    rsd 1.1%    anchor 0.97x
+  [  80/375] target/forward/q4/kv2                4465.590 mJ/call    66.359 ms   67.6 W  meter  +2.8%  N=118    rsd 1.0%    anchor 0.95x
+  [  81/375] target/forward/q5/kv0                4466.148 mJ/call    66.365 ms   67.7 W  meter  +2.4%  N=121    rsd 1.1%    anchor 0.96x
+  [  82/375] target/forward/q5/kv1                4474.921 mJ/call    66.306 ms   67.5 W  meter  +3.5%  N=119    rsd 1.4%    anchor 0.96x
+  [  83/375] target/forward/q5/kv2                4444.921 mJ/call    66.004 ms   67.4 W  meter  +5.6%  N=115    rsd 0.9%    anchor 0.96x
+  [  84/375] target/forward/q6/kv0                4391.416 mJ/call    65.151 ms   67.4 W  meter  +2.1%  N=120    rsd 1.8%    anchor 0.94x
+  [  85/375] target/forward/q6/kv1                4423.072 mJ/call    65.599 ms   67.5 W  meter  +2.7%  N=122    rsd 1.2%    anchor 0.95x
+  [  86/375] target/forward/q6/kv2                4444.773 mJ/call    65.840 ms   67.5 W  meter  +3.8%  N=117    rsd 0.9%    anchor 0.94x
+  [  87/375] target/forward/q7/kv0                4379.588 mJ/call    64.859 ms   67.5 W  meter  +2.5%  N=119    rsd 1.2%    anchor 0.91x
+  [  88/375] target/forward/q7/kv1                4407.604 mJ/call    65.410 ms   67.4 W  meter  +3.2%  N=118    rsd 0.1%    anchor 0.92x
+  [  89/375] target/forward/q7/kv2                4349.403 mJ/call    64.543 ms   67.3 W  meter  +2.5%  N=118    rsd 0.9%    anchor 0.92x
+  [  90/375] target/forward/q8/kv0                4414.747 mJ/call    65.333 ms   67.5 W  meter  +3.5%  N=121    rsd 0.6%    anchor 0.93x
+  [  91/375] target/forward/q8/kv1                4376.435 mJ/call    65.048 ms   67.4 W  meter  +2.3%  N=118    rsd 1.2%    anchor 0.92x
+  [  92/375] target/forward/q8/kv2                4430.021 mJ/call    65.803 ms   67.3 W  meter  +3.7%  N=123    rsd 0.3%    anchor 0.94x
+  [  93/375] target/forward/q9/kv0                4406.762 mJ/call    65.474 ms   67.3 W  meter  +1.2%  N=124    rsd 1.0%    anchor 0.93x
+  [  94/375] target/forward/q9/kv1                4461.778 mJ/call    66.380 ms   67.3 W  meter  +4.2%  N=116    rsd 1.0%    anchor 0.93x
+  [  95/375] target/forward/q9/kv2                4340.089 mJ/call    64.759 ms   67.1 W  meter  -0.9%  N=122    rsd 1.1%    anchor 0.92x
+  [  96/375] target/prefill/prefill               6673.723 mJ/call   101.096 ms   66.0 W  meter  -0.2%  N=122    rsd 0.3%    anchor 0.99x
+  [  97/375] target/layer/L0/q1/kv0                 78.090 mJ/call     1.875 ms   41.5 W  meter  +7.1%  N=1101   rsd 3.3%    anchor 0.91x
+  [  98/375] target/layer/L0/q1/kv1                 78.076 mJ/call     1.841 ms   42.2 W  meter  +4.1%  N=1140   rsd 0.6%    anchor 0.89x
+  [  99/375] target/layer/L0/q1/kv2                 80.793 mJ/call     1.863 ms   42.8 W  meter  +5.1%  N=1110   rsd 1.8%    anchor 0.88x
+  [ 100/375] target/layer/L0/q2/kv0                 95.687 mJ/call     1.742 ms   54.7 W  meter  +3.8%  N=1201   rsd 1.0%    anchor 0.86x
+  [ 101/375] target/layer/L0/q2/kv1                101.298 mJ/call     1.714 ms   59.1 W  meter  +3.4%  N=1218   rsd 0.6%    anchor 0.80x
+  [ 102/375] target/layer/L0/q2/kv2                103.416 mJ/call     1.750 ms   60.0 W  meter  -2.4%  N=1174   rsd 1.3%    anchor 0.82x
+  [ 103/375] target/layer/L0/q3/kv0                117.906 mJ/call     1.722 ms   67.9 W  meter  +3.3%  N=1183   rsd 1.5%    anchor 0.78x
+  [ 104/375] target/layer/L0/q3/kv1                117.794 mJ/call     1.733 ms   68.0 W  meter  +5.7%  N=1192   rsd 1.6%    anchor 0.76x
+  [ 105/375] target/layer/L0/q3/kv2                118.376 mJ/call     1.752 ms   68.1 W  meter  +7.3%  N=1177   rsd 1.4%    anchor 0.80x
+  [ 106/375] target/layer/L0/q4/kv0                119.916 mJ/call     1.755 ms   68.0 W  meter  +6.6%  N=1161   rsd 1.4%    anchor 0.75x
+  [ 107/375] target/layer/L0/q4/kv1                121.854 mJ/call     1.794 ms   68.0 W  meter  +9.5%  N=1142   rsd 1.2%    anchor 0.77x
+  [ 108/375] target/layer/L0/q4/kv2                121.743 mJ/call     1.798 ms   67.8 W  meter  +6.3%  N=1137   rsd 0.4%    anchor 0.75x
+  [ 109/375] target/layer/L0/q5/kv0                120.209 mJ/call     1.769 ms   68.0 W  meter  +6.0%  N=1161   rsd 0.8%    anchor 0.75x
+  [ 110/375] target/layer/L0/q5/kv1                124.061 mJ/call     1.813 ms   68.0 W  meter +11.8%  N=1173   rsd 2.0%    anchor 0.73x
+  [ 111/375] target/layer/L0/q5/kv2                122.732 mJ/call     1.821 ms   67.7 W  meter  +5.6%  N=1156   rsd 2.5%    anchor 0.74x
+  [ 112/375] target/layer/L0/q6/kv0                122.634 mJ/call     1.803 ms   68.2 W  meter  +8.8%  N=1146   rsd 1.5%    anchor 0.78x
+  [ 113/375] target/layer/L0/q6/kv1                121.963 mJ/call     1.806 ms   67.9 W  meter  +5.7%  N=1173   rsd 1.8%    anchor 0.72x
+  [ 114/375] target/layer/L0/q6/kv2                120.687 mJ/call     1.781 ms   67.7 W  meter  +6.6%  N=1175   rsd 1.8%    anchor 0.70x
+  [ 115/375] target/layer/L0/q7/kv0                119.964 mJ/call     1.773 ms   68.0 W  meter  +0.8%  N=1183   rsd 2.0%    anchor 0.74x
+  [ 116/375] target/layer/L0/q7/kv1                120.669 mJ/call     1.769 ms   67.8 W  meter  +8.8%  N=1163   rsd 1.2%    anchor 0.69x !!
+  [ 117/375] target/layer/L0/q7/kv2                120.683 mJ/call     1.780 ms   67.8 W  meter  +7.1%  N=1168   rsd 1.6%    anchor 0.70x !!
+  [ 118/375] target/layer/L0/q8/kv0                119.592 mJ/call     1.769 ms   67.8 W  meter  +6.2%  N=1166   rsd 1.4%    anchor 0.74x
+  [ 119/375] target/layer/L0/q8/kv1                120.567 mJ/call     1.772 ms   67.8 W  meter  +7.9%  N=1166   rsd 1.8%    anchor 0.70x !!
+  [ 120/375] target/layer/L0/q8/kv2                120.491 mJ/call     1.787 ms   67.8 W  meter  +9.1%  N=1172   rsd 1.2%    anchor 0.70x
+  [ 121/375] target/layer/L0/q9/kv0                121.559 mJ/call     1.791 ms   67.8 W  meter  +4.0%  N=1156   rsd 0.8%    anchor 0.71x
+  [ 122/375] target/layer/L0/q9/kv1                120.213 mJ/call     1.779 ms   67.7 W  meter  +8.6%  N=1149   rsd 1.6%    anchor 0.69x !!
+  [ 123/375] target/layer/L0/q9/kv2                120.067 mJ/call     1.771 ms   67.8 W  meter  +4.5%  N=1152   rsd 2.2%    anchor 0.70x !!
+  [ 124/375] target/layer/L18/q1/kv0                78.723 mJ/call     1.867 ms   41.9 W  meter  +1.7%  N=1131   rsd 1.9%    anchor 0.92x
+  [ 125/375] target/layer/L18/q1/kv1                78.623 mJ/call     1.874 ms   41.8 W  meter  +4.5%  N=1113   rsd 2.3%    anchor 0.92x
+  [ 126/375] target/layer/L18/q1/kv2                81.028 mJ/call     1.881 ms   42.5 W  meter  +2.7%  N=1104   rsd 1.7%    anchor 0.92x
+  [ 127/375] target/layer/L18/q2/kv0                95.413 mJ/call     1.743 ms   54.6 W  meter  +0.7%  N=1209   rsd 1.5%    anchor 0.89x
+  [ 128/375] target/layer/L18/q2/kv1               100.944 mJ/call     1.741 ms   58.2 W  meter  +5.1%  N=1214   rsd 1.5%    anchor 0.93x
+  [ 129/375] target/layer/L18/q2/kv2               107.123 mJ/call     1.760 ms   60.5 W  meter  +4.0%  N=1175   rsd 1.5%    anchor 0.92x
+  [ 130/375] target/layer/L18/q3/kv0               119.744 mJ/call     1.772 ms   67.7 W  meter  +5.1%  N=1173   rsd 1.9%    anchor 0.96x
+  [ 131/375] target/layer/L18/q3/kv1               119.352 mJ/call     1.752 ms   67.8 W  meter  +9.5%  N=1184   rsd 1.4%    anchor 0.93x
+  [ 132/375] target/layer/L18/q3/kv2               118.271 mJ/call     1.749 ms   67.6 W  meter  +1.8%  N=1163   rsd 1.3%    anchor 0.91x
+  [ 133/375] target/layer/L18/q4/kv0               120.085 mJ/call     1.763 ms   68.0 W  meter  +5.5%  N=1173   rsd 1.1%    anchor 0.94x
+  [ 134/375] target/layer/L18/q4/kv1               123.280 mJ/call     1.805 ms   68.3 W  meter  +8.3%  N=1147   rsd 2.0%    anchor 0.95x
+  [ 135/375] target/layer/L18/q4/kv2               120.520 mJ/call     1.784 ms   67.7 W  meter  +7.1%  N=1162   rsd 2.1%    anchor 0.92x
+  [ 136/375] target/layer/L18/q5/kv0               122.458 mJ/call     1.808 ms   67.8 W  meter  +8.8%  N=1144   rsd 0.4%    anchor 0.93x
+  [ 137/375] target/layer/L18/q5/kv1               120.373 mJ/call     1.765 ms   67.6 W  meter  +4.5%  N=1159   rsd 1.6%    anchor 0.93x
+  [ 138/375] target/layer/L18/q5/kv2               119.698 mJ/call     1.761 ms   67.7 W  meter  +6.7%  N=1191   rsd 1.4%    anchor 0.97x
+  [ 139/375] target/layer/L18/q6/kv0               118.842 mJ/call     1.753 ms   67.7 W  meter  +4.9%  N=1178   rsd 0.7%    anchor 0.92x
+  [ 140/375] target/layer/L18/q6/kv1               120.977 mJ/call     1.782 ms   67.9 W  meter  +5.8%  N=1162   rsd 2.4%    anchor 0.94x
+  [ 141/375] target/layer/L18/q6/kv2               121.448 mJ/call     1.782 ms   67.8 W  meter  +8.4%  N=1148   rsd 1.1%    anchor 0.91x
+  [ 142/375] target/layer/L18/q7/kv0               119.745 mJ/call     1.757 ms   67.9 W  meter  +4.5%  N=1153   rsd 2.0%    anchor 0.89x
+  [ 143/375] target/layer/L18/q7/kv1               120.445 mJ/call     1.774 ms   67.8 W  meter  +7.7%  N=1172   rsd 0.8%    anchor 0.92x
+  [ 144/375] target/layer/L18/q7/kv2               121.768 mJ/call     1.804 ms   67.5 W  meter  +8.7%  N=1164   rsd 1.7%    anchor 0.91x
+  [ 145/375] target/layer/L18/q8/kv0               122.472 mJ/call     1.803 ms   67.9 W  meter  +6.4%  N=1142   rsd 1.3%    anchor 0.93x
+  [ 146/375] target/layer/L18/q8/kv1               120.332 mJ/call     1.769 ms   67.6 W  meter  +5.6%  N=1195   rsd 0.5%    anchor 0.93x
+  [ 147/375] target/layer/L18/q8/kv2               119.209 mJ/call     1.764 ms   67.6 W  meter  +8.2%  N=1198   rsd 1.3%    anchor 0.88x
+  [ 148/375] target/layer/L18/q9/kv0               121.443 mJ/call     1.786 ms   67.7 W  meter  +4.5%  N=1145   rsd 1.5%    anchor 0.93x
+  [ 149/375] target/layer/L18/q9/kv1               119.656 mJ/call     1.772 ms   68.0 W  meter  +6.9%  N=1174   rsd 1.1%    anchor 0.91x
+  [ 150/375] target/layer/L18/q9/kv2               123.209 mJ/call     1.815 ms   67.9 W  meter +13.7%  N=1130   rsd 1.7%    anchor 0.92x
+  [ 151/375] target/layer/L35/q1/kv0                77.821 mJ/call     1.863 ms   41.7 W  meter  -0.3%  N=1132   rsd 1.6%    anchor 0.96x
+  [ 152/375] target/layer/L35/q1/kv1                76.908 mJ/call     1.861 ms   41.5 W  meter  +3.9%  N=1112   rsd 1.3%    anchor 0.93x
+  [ 153/375] target/layer/L35/q1/kv2                80.717 mJ/call     1.852 ms   43.6 W  meter  +4.0%  N=1139   rsd 0.9%    anchor 0.91x
+  [ 154/375] target/layer/L35/q2/kv0                95.637 mJ/call     1.762 ms   54.3 W  meter  +5.5%  N=1194   rsd 1.9%    anchor 0.92x
+  [ 155/375] target/layer/L35/q2/kv1               102.515 mJ/call     1.768 ms   57.3 W  meter  +4.0%  N=1167   rsd 1.1%    anchor 0.91x
+  [ 156/375] target/layer/L35/q2/kv2               106.367 mJ/call     1.751 ms   60.7 W  meter  +0.7%  N=1206   rsd 1.0%    anchor 0.89x
+  [ 157/375] target/layer/L35/q3/kv0               119.457 mJ/call     1.747 ms   67.7 W  meter  +5.1%  N=1186   rsd 0.9%    anchor 0.93x
+  [ 158/375] target/layer/L35/q3/kv1               120.811 mJ/call     1.773 ms   67.7 W  meter  +8.6%  N=1152   rsd 1.0%    anchor 0.95x
+  [ 159/375] target/layer/L35/q3/kv2               120.353 mJ/call     1.774 ms   67.9 W  meter  -0.8%  N=1162   rsd 0.9%    anchor 0.91x
+  [ 160/375] target/layer/L35/q4/kv0               122.009 mJ/call     1.790 ms   68.1 W  meter  +7.0%  N=1152   rsd 1.3%    anchor 0.89x
+  [ 161/375] target/layer/L35/q4/kv1               123.110 mJ/call     1.809 ms   68.0 W  meter  +2.5%  N=1136   rsd 0.9%    anchor 0.94x
+  [ 162/375] target/layer/L35/q4/kv2               121.165 mJ/call     1.783 ms   68.0 W  meter  +7.5%  N=1174   rsd 1.4%    anchor 0.93x
+  [ 163/375] target/layer/L35/q5/kv0               120.317 mJ/call     1.771 ms   67.9 W  meter  +8.2%  N=1172   rsd 0.8%    anchor 0.94x
+  [ 164/375] target/layer/L35/q5/kv1               120.827 mJ/call     1.773 ms   67.9 W  meter  +3.9%  N=1166   rsd 1.8%    anchor 0.95x
+  [ 165/375] target/layer/L35/q5/kv2               122.245 mJ/call     1.802 ms   67.7 W  meter  +6.0%  N=1154   rsd 1.0%    anchor 0.95x
+  [ 166/375] target/layer/L35/q6/kv0               121.255 mJ/call     1.787 ms   68.0 W  meter  +1.4%  N=1171   rsd 1.2%    anchor 0.96x
+  [ 167/375] target/layer/L35/q6/kv1               121.291 mJ/call     1.796 ms   67.8 W  meter  +9.5%  N=1160   rsd 0.9%    anchor 0.95x
+  [ 168/375] target/layer/L35/q6/kv2               121.495 mJ/call     1.775 ms   67.8 W  meter  +5.9%  N=1180   rsd 1.4%    anchor 0.91x
+  [ 169/375] target/layer/L35/q7/kv0               121.881 mJ/call     1.784 ms   67.8 W  meter  +4.0%  N=1167   rsd 2.4%    anchor 0.94x
+  [ 170/375] target/layer/L35/q7/kv1               122.402 mJ/call     1.805 ms   67.8 W  meter  +7.6%  N=1158   rsd 1.5%    anchor 0.93x
+  [ 171/375] target/layer/L35/q7/kv2               121.901 mJ/call     1.799 ms   67.6 W  meter  +5.1%  N=1149   rsd 0.5%    anchor 0.90x
+  [ 172/375] target/layer/L35/q8/kv0               121.389 mJ/call     1.776 ms   68.0 W  meter  +4.5%  N=1167   rsd 1.1%    anchor 0.88x
+  [ 173/375] target/layer/L35/q8/kv1               121.411 mJ/call     1.795 ms   67.8 W  meter  +8.6%  N=1138   rsd 1.6%    anchor 0.93x
+  [ 174/375] target/layer/L35/q8/kv2               121.636 mJ/call     1.793 ms   67.8 W  meter  +8.7%  N=1148   rsd 0.6%    anchor 0.92x
+  [ 175/375] target/layer/L35/q9/kv0               121.779 mJ/call     1.780 ms   67.7 W  meter  +6.8%  N=1149   rsd 2.3%    anchor 0.91x
+  [ 176/375] target/layer/L35/q9/kv1               120.902 mJ/call     1.798 ms   67.6 W  meter  +7.4%  N=1152   rsd 1.2%    anchor 0.94x
+  [ 177/375] target/layer/L35/q9/kv2               121.634 mJ/call     1.783 ms   67.5 W  meter +10.2%  N=1156   rsd 1.8%    anchor 0.92x
+  [ 178/375] target/attn/L0/q1/kv0                  37.634 mJ/call     1.071 ms   34.8 W  meter  +2.7%  N=1956   rsd 0.6%    anchor 0.85x
+  [ 179/375] target/attn/L0/q1/kv1                  37.600 mJ/call     1.076 ms   35.0 W  meter  -0.3%  N=1964   rsd 1.2%    anchor 0.87x
+  [ 180/375] target/attn/L0/q1/kv2                  38.816 mJ/call     1.077 ms   36.1 W  meter  -0.7%  N=1950   rsd 1.2%    anchor 0.91x
+  [ 181/375] target/attn/L0/q2/kv0                  33.556 mJ/call     0.951 ms   35.1 W  meter  +1.5%  N=2207   rsd 1.1%    anchor 0.81x
+  [ 182/375] target/attn/L0/q2/kv1                  33.618 mJ/call     0.942 ms   35.7 W  meter  +5.4%  N=2240   rsd 1.0%    anchor 0.83x
+  [ 183/375] target/attn/L0/q2/kv2                  35.033 mJ/call     0.972 ms   36.0 W  meter  +6.5%  N=2164   rsd 1.6%    anchor 0.84x
+  [ 184/375] target/attn/L0/q3/kv0                  33.849 mJ/call     0.967 ms   35.0 W  meter  +3.4%  N=2141   rsd 3.1%    anchor 0.79x
+  [ 185/375] target/attn/L0/q3/kv1                  33.039 mJ/call     0.954 ms   34.7 W  meter  +2.7%  N=2184   rsd 1.5%    anchor 0.82x
+  [ 186/375] target/attn/L0/q3/kv2                  32.794 mJ/call     0.938 ms   34.8 W  meter  +2.1%  N=2220   rsd 0.9%    anchor 0.76x
+  [ 187/375] target/attn/L0/q4/kv0                  32.821 mJ/call     0.951 ms   34.4 W  meter  +3.2%  N=2196   rsd 0.9%    anchor 0.77x
+  [ 188/375] target/attn/L0/q4/kv1                  32.689 mJ/call     0.933 ms   35.0 W  meter  +0.1%  N=2256   rsd 0.2%    anchor 0.77x
+  [ 189/375] target/attn/L0/q4/kv2                  33.433 mJ/call     0.937 ms   35.6 W  meter  +2.2%  N=2235   rsd 0.9%    anchor 0.74x
+  [ 190/375] target/attn/L0/q5/kv0                  32.463 mJ/call     0.948 ms   34.3 W  meter  +5.1%  N=2238   rsd 1.1%    anchor 0.75x
+  [ 191/375] target/attn/L0/q5/kv1                  32.667 mJ/call     0.936 ms   34.9 W  meter  +3.2%  N=2245   rsd 0.6%    anchor 0.72x
+  [ 192/375] target/attn/L0/q5/kv2                  33.501 mJ/call     0.950 ms   35.4 W  meter  +5.5%  N=2223   rsd 0.8%    anchor 0.78x
+  [ 193/375] target/attn/L0/q6/kv0                  31.530 mJ/call     0.938 ms   33.8 W  meter  -0.3%  N=2227   rsd 1.5%    anchor 0.75x
+  [ 194/375] target/attn/L0/q6/kv1                  32.461 mJ/call     0.939 ms   34.6 W  meter  +5.3%  N=2231   rsd 1.9%    anchor 0.75x
+  [ 195/375] target/attn/L0/q6/kv2                  33.258 mJ/call     0.952 ms   35.0 W  meter  +6.3%  N=2220   rsd 1.0%    anchor 0.73x
+  [ 196/375] target/attn/L0/q7/kv0                  31.541 mJ/call     0.933 ms   33.7 W  meter  +1.3%  N=2268   rsd 1.1%    anchor 0.74x
+  [ 197/375] target/attn/L0/q7/kv1                  32.454 mJ/call     0.951 ms   34.1 W  meter  +6.1%  N=2198   rsd 1.3%    anchor 0.75x
+  [ 198/375] target/attn/L0/q7/kv2                  33.030 mJ/call     0.960 ms   34.7 W  meter  +4.0%  N=2217   rsd 1.6%    anchor 0.76x
+  [ 199/375] target/attn/L0/q8/kv0                  32.098 mJ/call     0.962 ms   33.4 W  meter  -0.5%  N=2186   rsd 0.8%    anchor 0.75x
+  [ 200/375] target/attn/L0/q8/kv1                  31.844 mJ/call     0.931 ms   33.9 W  meter  +2.8%  N=2226   rsd 1.2%    anchor 0.73x
+  [ 201/375] target/attn/L0/q8/kv2                  32.907 mJ/call     0.945 ms   34.8 W  meter  +2.8%  N=2211   rsd 0.6%    anchor 0.73x
+  [ 202/375] target/attn/L0/q9/kv0                  32.024 mJ/call     0.963 ms   33.3 W  meter  +5.2%  N=2196   rsd 0.7%    anchor 0.75x
+  [ 203/375] target/attn/L0/q9/kv1                  33.095 mJ/call     0.972 ms   34.0 W  meter  +2.3%  N=2156   rsd 2.3%    anchor 0.75x
+  [ 204/375] target/attn/L0/q9/kv2                  33.930 mJ/call     0.968 ms   34.9 W  meter  +1.4%  N=2164   rsd 1.8%    anchor 0.76x
+  [ 205/375] target/attn/L18/q1/kv0                 33.495 mJ/call     1.074 ms   31.2 W  meter  -0.8%  N=1948   rsd 1.1%    anchor 0.88x
+  [ 206/375] target/attn/L18/q1/kv1                 34.429 mJ/call     1.086 ms   31.7 W  meter  +4.1%  N=1933   rsd 0.8%    anchor 0.90x
+  [ 207/375] target/attn/L18/q1/kv2                 34.980 mJ/call     1.087 ms   32.1 W  meter  +1.1%  N=1932   rsd 1.7%    anchor 0.96x
+  [ 208/375] target/attn/L18/q2/kv0                 29.734 mJ/call     0.955 ms   31.1 W  meter  +3.2%  N=2206   rsd 0.9%    anchor 0.87x
+  [ 209/375] target/attn/L18/q2/kv1                 29.253 mJ/call     0.923 ms   31.7 W  meter  +3.0%  N=2284   rsd 1.1%    anchor 0.85x
+  [ 210/375] target/attn/L18/q2/kv2                 29.900 mJ/call     0.927 ms   32.2 W  meter  +6.9%  N=2268   rsd 1.3%    anchor 0.85x
+  [ 211/375] target/attn/L18/q3/kv0                 29.564 mJ/call     0.931 ms   31.7 W  meter  +0.6%  N=2243   rsd 1.5%    anchor 0.87x
+  [ 212/375] target/attn/L18/q3/kv1                 30.304 mJ/call     0.945 ms   32.2 W  meter  +2.1%  N=2238   rsd 1.2%    anchor 0.90x
+  [ 213/375] target/attn/L18/q3/kv2                 31.015 mJ/call     0.945 ms   32.8 W  meter  +3.1%  N=2227   rsd 0.8%    anchor 0.85x
+  [ 214/375] target/attn/L18/q4/kv0                 30.648 mJ/call     0.945 ms   32.4 W  meter  +1.4%  N=2204   rsd 0.6%    anchor 0.90x
+  [ 215/375] target/attn/L18/q4/kv1                 30.319 mJ/call     0.931 ms   32.9 W  meter  +3.9%  N=2264   rsd 1.7%    anchor 0.94x
+  [ 216/375] target/attn/L18/q4/kv2                 31.438 mJ/call     0.934 ms   33.5 W  meter  +5.1%  N=2218   rsd 1.6%    anchor 0.95x
+  [ 217/375] target/attn/L18/q5/kv0                 30.850 mJ/call     0.952 ms   32.4 W  meter  +4.3%  N=2226   rsd 2.2%    anchor 0.92x
+  [ 218/375] target/attn/L18/q5/kv1                 31.450 mJ/call     0.948 ms   33.0 W  meter  +0.2%  N=2187   rsd 0.9%    anchor 0.98x
+  [ 219/375] target/attn/L18/q5/kv2                 31.326 mJ/call     0.927 ms   33.8 W  meter  -0.4%  N=2267   rsd 1.2%    anchor 1.14x
+  [ 220/375] target/attn/L18/q6/kv0                 30.719 mJ/call     0.946 ms   32.6 W  meter  +6.0%  N=2223   rsd 1.3%    anchor 0.87x
+  [ 221/375] target/attn/L18/q6/kv1                 31.256 mJ/call     0.947 ms   33.0 W  meter  +5.0%  N=2205   rsd 2.6%    anchor 1.05x
+  [ 222/375] target/attn/L18/q6/kv2                 31.660 mJ/call     0.921 ms   34.4 W  meter  +2.1%  N=2267   rsd 1.9%    anchor 1.06x
+  [ 223/375] target/attn/L18/q7/kv0                 30.911 mJ/call     0.943 ms   32.8 W  meter  +2.0%  N=2214   rsd 0.4%    anchor 0.91x
+  [ 224/375] target/attn/L18/q7/kv1                 31.288 mJ/call     0.949 ms   32.9 W  meter  +2.8%  N=2208   rsd 1.5%    anchor 1.02x
+  [ 225/375] target/attn/L18/q7/kv2                 32.064 mJ/call     0.931 ms   34.3 W  meter  +3.0%  N=2248   rsd 1.1%    anchor 1.00x
+  [ 226/375] target/attn/L18/q8/kv0                 30.633 mJ/call     0.934 ms   32.8 W  meter  +2.7%  N=2248   rsd 0.8%    anchor 0.87x
+  [ 227/375] target/attn/L18/q8/kv1                 30.340 mJ/call     0.913 ms   33.2 W  meter  +0.2%  N=2291   rsd 1.6%    anchor 1.05x
+  [ 228/375] target/attn/L18/q8/kv2                 32.127 mJ/call     0.917 ms   34.8 W  meter  +1.6%  N=2240   rsd 1.5%    anchor 1.01x
+  [ 229/375] target/attn/L18/q9/kv0                 31.667 mJ/call     0.953 ms   33.2 W  meter  +4.3%  N=2192   rsd 2.1%    anchor 0.90x
+  [ 230/375] target/attn/L18/q9/kv1                 32.001 mJ/call     0.945 ms   33.9 W  meter  +2.7%  N=2207   rsd 0.9%    anchor 0.99x
+  [ 231/375] target/attn/L18/q9/kv2                 32.811 mJ/call     0.941 ms   34.6 W  meter  +2.8%  N=2215   rsd 1.2%    anchor 1.17x
+  [ 232/375] target/attn/L35/q1/kv0                 32.386 mJ/call     1.054 ms   30.7 W  meter  +2.1%  N=2000   rsd 0.9%    anchor 0.85x
+  [ 233/375] target/attn/L35/q1/kv1                 32.819 mJ/call     1.041 ms   31.3 W  meter  +2.3%  N=2003   rsd 1.5%    anchor 0.86x
+  [ 234/375] target/attn/L35/q1/kv2                 33.723 mJ/call     1.055 ms   32.0 W  meter  +2.7%  N=1996   rsd 1.4%    anchor 0.91x
+  [ 235/375] target/attn/L35/q2/kv0                 28.784 mJ/call     0.926 ms   31.1 W  meter  +3.1%  N=2274   rsd 1.1%    anchor 0.86x
+  [ 236/375] target/attn/L35/q2/kv1                 28.686 mJ/call     0.914 ms   31.3 W  meter  +0.6%  N=2259   rsd 2.7%    anchor 0.85x
+  [ 237/375] target/attn/L35/q2/kv2                 29.740 mJ/call     0.931 ms   32.0 W  meter  +2.6%  N=2253   rsd 1.3%    anchor 0.85x
+  [ 238/375] target/attn/L35/q3/kv0                 29.035 mJ/call     0.918 ms   31.5 W  meter  +1.1%  N=2261   rsd 1.1%    anchor 0.86x
+  [ 239/375] target/attn/L35/q3/kv1                 29.854 mJ/call     0.937 ms   32.0 W  meter  +6.1%  N=2237   rsd 1.7%    anchor 0.92x
+  [ 240/375] target/attn/L35/q3/kv2                 30.954 mJ/call     0.944 ms   32.8 W  meter  +6.2%  N=2244   rsd 2.6%    anchor 0.87x
+  [ 241/375] target/attn/L35/q4/kv0                 30.316 mJ/call     0.923 ms   32.8 W  meter  +3.5%  N=2272   rsd 1.1%    anchor 0.85x
+  [ 242/375] target/attn/L35/q4/kv1                 30.918 mJ/call     0.928 ms   33.2 W  meter  +4.5%  N=2253   rsd 1.6%    anchor 0.95x
+  [ 243/375] target/attn/L35/q4/kv2                 31.188 mJ/call     0.921 ms   33.8 W  meter  +2.2%  N=2283   rsd 0.8%    anchor 0.92x
+  [ 244/375] target/attn/L35/q5/kv0                 30.711 mJ/call     0.943 ms   32.6 W  meter  +4.1%  N=2236   rsd 1.2%    anchor 0.89x
+  [ 245/375] target/attn/L35/q5/kv1                 31.164 mJ/call     0.943 ms   33.0 W  meter  +1.6%  N=2230   rsd 1.5%    anchor 1.03x
+  [ 246/375] target/attn/L35/q5/kv2                 31.496 mJ/call     0.938 ms   33.6 W  meter  +2.0%  N=2236   rsd 1.1%    anchor 1.10x
+  [ 247/375] target/attn/L35/q6/kv0                 30.863 mJ/call     0.946 ms   32.7 W  meter  +2.9%  N=2234   rsd 1.5%    anchor 0.91x
+  [ 248/375] target/attn/L35/q6/kv1                 30.685 mJ/call     0.925 ms   33.2 W  meter  +1.5%  N=2276   rsd 0.6%    anchor 1.03x
+  [ 249/375] target/attn/L35/q6/kv2                 31.560 mJ/call     0.927 ms   34.1 W  meter  +3.0%  N=2255   rsd 1.1%    anchor 1.11x
+  [ 250/375] target/attn/L35/q7/kv0                 30.763 mJ/call     0.937 ms   32.6 W  meter  +1.2%  N=2240   rsd 0.7%    anchor 0.97x
+  [ 251/375] target/attn/L35/q7/kv1                 31.461 mJ/call     0.939 ms   33.5 W  meter  +3.2%  N=2235   rsd 1.1%    anchor 1.06x
+  [ 252/375] target/attn/L35/q7/kv2                 32.329 mJ/call     0.944 ms   34.2 W  meter  +4.7%  N=2230   rsd 1.3%    anchor 0.97x
+  [ 253/375] target/attn/L35/q8/kv0                 30.867 mJ/call     0.937 ms   32.9 W  meter  +2.0%  N=2238   rsd 1.2%    anchor 0.86x
+  [ 254/375] target/attn/L35/q8/kv1                 31.508 mJ/call     0.948 ms   33.3 W  meter  +3.2%  N=2216   rsd 1.0%    anchor 1.08x
+  [ 255/375] target/attn/L35/q8/kv2                 32.456 mJ/call     0.951 ms   34.3 W  meter  +2.5%  N=2221   rsd 1.8%    anchor 1.01x
+  [ 256/375] target/attn/L35/q9/kv0                 31.001 mJ/call     0.938 ms   32.9 W  meter  +4.4%  N=2231   rsd 1.2%    anchor 0.89x
+  [ 257/375] target/attn/L35/q9/kv1                 31.528 mJ/call     0.938 ms   33.7 W  meter  +4.3%  N=2256   rsd 1.1%    anchor 1.10x
+  [ 258/375] target/attn/L35/q9/kv2                 32.419 mJ/call     0.923 ms   34.9 W  meter  +3.6%  N=2230   rsd 1.4%    anchor 0.96x
+  [ 259/375] target/mlp/L0/q1                       24.258 mJ/call     0.355 ms   68.2 W  meter  +3.5%  N=5850   rsd 0.3%    anchor 0.76x
+  [ 260/375] target/mlp/L0/q2                       35.547 mJ/call     0.518 ms   68.4 W  meter  +1.3%  N=4051   rsd 0.9%    anchor 0.88x
+  [ 261/375] target/mlp/L0/q3                       46.675 mJ/call     0.686 ms   68.0 W  meter  +1.9%  N=3016   rsd 0.5%    anchor 0.96x
+  [ 262/375] target/mlp/L0/q4                       54.378 mJ/call     0.808 ms   67.3 W  meter  +0.6%  N=2514   rsd 0.6%    anchor 0.95x
+  [ 263/375] target/mlp/L0/q5                       55.005 mJ/call     0.819 ms   67.4 W  meter  +1.0%  N=2498   rsd 0.6%    anchor 0.91x
+  [ 264/375] target/mlp/L0/q6                       56.082 mJ/call     0.831 ms   67.2 W  meter  +2.2%  N=2477   rsd 0.7%    anchor 0.91x
+  [ 265/375] target/mlp/L0/q7                       56.725 mJ/call     0.847 ms   67.0 W  meter  +0.9%  N=2481   rsd 0.6%    anchor 0.89x
+  [ 266/375] target/mlp/L0/q8                       57.693 mJ/call     0.861 ms   67.0 W  meter  +0.7%  N=2441   rsd 0.3%    anchor 0.91x
+  [ 267/375] target/mlp/L0/q9                       58.224 mJ/call     0.871 ms   66.7 W  meter  +1.1%  N=2343   rsd 0.5%    anchor 0.89x
+  [ 268/375] target/mlp/L18/q1                      26.472 mJ/call     0.396 ms   66.8 W  meter  +0.6%  N=5270   rsd 0.5%    anchor 0.82x
+  [ 269/375] target/mlp/L18/q2                      37.938 mJ/call     0.565 ms   67.0 W  meter  +0.3%  N=3709   rsd 0.6%    anchor 1.01x
+  [ 270/375] target/mlp/L18/q3                      49.011 mJ/call     0.735 ms   66.7 W  meter  +1.3%  N=2822   rsd 0.7%    anchor 1.09x
+  [ 271/375] target/mlp/L18/q4                      57.910 mJ/call     0.869 ms   66.7 W  meter  +0.5%  N=2394   rsd 0.6%    anchor 1.03x
+  [ 272/375] target/mlp/L18/q5                      58.289 mJ/call     0.878 ms   66.4 W  meter  +1.1%  N=2346   rsd 0.6%    anchor 0.99x
+  [ 273/375] target/mlp/L18/q6                      58.559 mJ/call     0.885 ms   66.2 W  meter  +1.0%  N=2349   rsd 0.6%    anchor 0.97x
+  [ 274/375] target/mlp/L18/q7                      58.977 mJ/call     0.887 ms   66.5 W  meter  +0.7%  N=2318   rsd 0.4%    anchor 0.94x
+  [ 275/375] target/mlp/L18/q8                      59.379 mJ/call     0.891 ms   66.7 W  meter  +0.9%  N=2329   rsd 0.6%    anchor 0.95x
+  [ 276/375] target/mlp/L18/q9                      59.218 mJ/call     0.893 ms   66.3 W  meter  +1.1%  N=2325   rsd 0.7%    anchor 0.94x
+  [ 277/375] target/mlp/L35/q1                      26.889 mJ/call     0.404 ms   66.4 W  meter  +0.8%  N=5224   rsd 0.7%    anchor 0.83x
+  [ 278/375] target/mlp/L35/q2                      38.436 mJ/call     0.574 ms   66.9 W  meter  +1.2%  N=3635   rsd 0.5%    anchor 1.02x
+  [ 279/375] target/mlp/L35/q3                      49.195 mJ/call     0.735 ms   66.9 W  meter  +0.1%  N=2863   rsd 0.7%    anchor 1.08x
+  [ 280/375] target/mlp/L35/q4                      57.522 mJ/call     0.864 ms   66.6 W  meter  +0.3%  N=2382   rsd 0.5%    anchor 1.03x
+  [ 281/375] target/mlp/L35/q5                      57.759 mJ/call     0.870 ms   66.7 W  meter  +0.7%  N=2372   rsd 0.7%    anchor 0.98x
+  [ 282/375] target/mlp/L35/q6                      58.427 mJ/call     0.879 ms   66.5 W  meter  +1.5%  N=2367   rsd 0.7%    anchor 0.95x
+  [ 283/375] target/mlp/L35/q7                      59.178 mJ/call     0.888 ms   66.5 W  meter  +1.9%  N=2343   rsd 0.8%    anchor 0.94x
+  [ 284/375] target/mlp/L35/q8                      59.540 mJ/call     0.896 ms   66.6 W  meter  +1.3%  N=2366   rsd 0.6%    anchor 0.96x
+  [ 285/375] target/mlp/L35/q9                      59.701 mJ/call     0.898 ms   66.7 W  meter  +0.7%  N=2313   rsd 0.4%    anchor 0.94x
+  [ 286/375] target/norm_in/L0/q1                    3.642 mJ/call     0.111 ms   33.4 W  meter  +5.4%  N=18699  rsd 3.3%    anchor 0.52x !!
+  [ 287/375] target/norm_in/L0/q2                    3.593 mJ/call     0.109 ms   33.1 W  meter  +1.9%  N=19003  rsd 2.3%    anchor 0.51x !!
+  [ 288/375] target/norm_in/L0/q3                    3.602 mJ/call     0.109 ms   33.3 W  meter  +2.1%  N=19231  rsd 1.5%    anchor 0.53x !!
+  [ 289/375] target/norm_in/L0/q4                    3.639 mJ/call     0.110 ms   33.3 W  meter  +1.5%  N=19242  rsd 1.5%    anchor 0.52x !!
+  [ 290/375] target/norm_in/L0/q5                    3.661 mJ/call     0.109 ms   33.5 W  meter  +2.5%  N=19251  rsd 0.8%    anchor 0.52x !!
+  [ 291/375] target/norm_in/L0/q6                    3.695 mJ/call     0.110 ms   33.5 W  meter  +2.4%  N=18949  rsd 1.1%    anchor 0.53x !!
+  [ 292/375] target/norm_in/L0/q7                    3.636 mJ/call     0.111 ms   32.8 W  meter  +5.4%  N=18960  rsd 1.4%    anchor 0.54x !!
+  [ 293/375] target/norm_in/L0/q8                    3.613 mJ/call     0.111 ms   32.3 W  meter  +3.1%  N=18779  rsd 1.6%    anchor 0.54x !!
+  [ 294/375] target/norm_in/L0/q9                    3.518 mJ/call     0.111 ms   31.8 W  meter  -0.4%  N=18943  rsd 0.9%    anchor 0.50x !!
+  [ 295/375] target/norm_in/L18/q1                   3.358 mJ/call     0.110 ms   30.7 W  meter  +1.7%  N=19015  rsd 1.0%    anchor 0.51x !!
+  [ 296/375] target/norm_in/L18/q2                   3.347 mJ/call     0.109 ms   30.7 W  meter  +0.3%  N=19063  rsd 1.7%    anchor 0.59x !!
+  [ 297/375] target/norm_in/L18/q3                   3.414 mJ/call     0.112 ms   30.6 W  meter  +2.6%  N=18868  rsd 1.4%    anchor 4.26x !!
+  [ 298/375] target/norm_in/L18/q4                   3.376 mJ/call     0.109 ms   30.8 W  meter  +4.0%  N=19182  rsd 1.2%    anchor 4.11x !!
+  [ 299/375] target/norm_in/L18/q5                   3.361 mJ/call     0.109 ms   30.6 W  meter  +3.3%  N=19197  rsd 2.2%    anchor 3.83x !!
+  [ 300/375] target/norm_in/L18/q6                   3.364 mJ/call     0.111 ms   30.4 W  meter  +5.9%  N=19079  rsd 1.5%    anchor 3.80x !!
+  [ 301/375] target/norm_in/L18/q7                   3.292 mJ/call     0.109 ms   30.3 W  meter  +3.1%  N=19250  rsd 1.3%    anchor 3.61x !!
+  [ 302/375] target/norm_in/L18/q8                   3.317 mJ/call     0.110 ms   30.2 W  meter  +4.5%  N=18982  rsd 1.7%    anchor 3.58x !!
+  [ 303/375] target/norm_in/L18/q9                   3.358 mJ/call     0.111 ms   30.1 W  meter  +4.0%  N=18579  rsd 1.3%    anchor 3.59x !!
+  [ 304/375] target/norm_in/L35/q1                   3.231 mJ/call     0.109 ms   29.4 W  meter  +2.4%  N=19292  rsd 0.8%    anchor 0.52x !!
+  [ 305/375] target/norm_in/L35/q2                   3.220 mJ/call     0.109 ms   29.6 W  meter  +1.9%  N=19208  rsd 0.4%    anchor 0.67x !!
+  [ 306/375] target/norm_in/L35/q3                   3.279 mJ/call     0.110 ms   29.9 W  meter  +3.6%  N=18896  rsd 1.7%    anchor 2.67x !!
+  [ 307/375] target/norm_in/L35/q4                   3.215 mJ/call     0.109 ms   29.7 W  meter  +0.5%  N=19313  rsd 1.6%    anchor 4.07x !!
+  [ 308/375] target/norm_in/L35/q5                   3.199 mJ/call     0.109 ms   29.3 W  meter  +0.9%  N=18921  rsd 2.2%    anchor 3.82x !!
+  [ 309/375] target/norm_in/L35/q6                   3.187 mJ/call     0.109 ms   29.5 W  meter  -3.8%  N=19149  rsd 1.8%    anchor 3.77x !!
+  [ 310/375] target/norm_in/L35/q7                   3.219 mJ/call     0.109 ms   29.4 W  meter  -0.6%  N=19098  rsd 2.1%    anchor 3.60x !!
+  [ 311/375] target/norm_in/L35/q8                   3.239 mJ/call     0.110 ms   29.4 W  meter  +4.6%  N=19025  rsd 1.2%    anchor 3.56x !!
+  [ 312/375] target/norm_in/L35/q9                   3.260 mJ/call     0.110 ms   29.6 W  meter  +3.3%  N=18775  rsd 1.7%    anchor 3.53x !!
+  [ 313/375] target/norm_post/L0/q1                  3.206 mJ/call     0.110 ms   29.3 W  meter  +5.7%  N=19073  rsd 2.6%    anchor 0.54x !!
+  [ 314/375] target/norm_post/L0/q2                  3.174 mJ/call     0.108 ms   29.3 W  meter  +4.3%  N=19472  rsd 1.0%    anchor 0.51x !!
+  [ 315/375] target/norm_post/L0/q3                  3.214 mJ/call     0.109 ms   29.3 W  meter  +3.8%  N=18985  rsd 2.5%    anchor 0.55x !!
+  [ 316/375] target/norm_post/L0/q4                  3.197 mJ/call     0.110 ms   29.1 W  meter  +2.6%  N=19113  rsd 2.0%    anchor 0.54x !!
+  [ 317/375] target/norm_post/L0/q5                  3.176 mJ/call     0.110 ms   29.2 W  meter  +6.8%  N=18923  rsd 3.7%    anchor 0.53x !!
+  [ 318/375] target/norm_post/L0/q6                  3.201 mJ/call     0.111 ms   29.0 W  meter  +1.5%  N=18920  rsd 0.5%    anchor 0.54x !!
+  [ 319/375] target/norm_post/L0/q7                  3.166 mJ/call     0.109 ms   29.0 W  meter  +2.6%  N=19252  rsd 1.5%    anchor 0.51x !!
+  [ 320/375] target/norm_post/L0/q8                  3.182 mJ/call     0.109 ms   29.3 W  meter  -1.3%  N=19314  rsd 1.9%    anchor 0.53x !!
+  [ 321/375] target/norm_post/L0/q9                  3.211 mJ/call     0.109 ms   29.4 W  meter  +4.2%  N=19011  rsd 1.3%    anchor 0.51x !!
+  [ 322/375] target/norm_post/L18/q1                 3.120 mJ/call     0.108 ms   28.9 W  meter  +1.9%  N=19473  rsd 1.8%    anchor 0.54x !!
+  [ 323/375] target/norm_post/L18/q2                 3.125 mJ/call     0.107 ms   29.2 W  meter  +1.9%  N=19669  rsd 1.2%    anchor 0.51x !!
+  [ 324/375] target/norm_post/L18/q3                 3.178 mJ/call     0.108 ms   29.2 W  meter  +3.1%  N=19367  rsd 1.6%    anchor 0.53x !!
+  [ 325/375] target/norm_post/L18/q4                 3.137 mJ/call     0.107 ms   29.1 W  meter  +2.4%  N=19228  rsd 1.1%    anchor 0.53x !!
+  [ 326/375] target/norm_post/L18/q5                 3.134 mJ/call     0.109 ms   29.1 W  meter  -0.2%  N=19370  rsd 2.0%    anchor 0.54x !!
+  [ 327/375] target/norm_post/L18/q6                 3.141 mJ/call     0.108 ms   28.9 W  meter  -0.2%  N=19212  rsd 1.3%    anchor 0.54x !!
+  [ 328/375] target/norm_post/L18/q7                 3.173 mJ/call     0.110 ms   28.9 W  meter  +4.1%  N=19078  rsd 1.5%    anchor 0.54x !!
+  [ 329/375] target/norm_post/L18/q8                 3.168 mJ/call     0.108 ms   29.2 W  meter  +3.8%  N=19440  rsd 1.2%    anchor 0.55x !!
+  [ 330/375] target/norm_post/L18/q9                 3.194 mJ/call     0.109 ms   29.3 W  meter  +5.4%  N=19063  rsd 1.1%    anchor 0.53x !!
+  [ 331/375] target/norm_post/L35/q1                 3.139 mJ/call     0.109 ms   28.7 W  meter  +5.6%  N=19009  rsd 1.8%    anchor 0.54x !!
+  [ 332/375] target/norm_post/L35/q2                 3.146 mJ/call     0.110 ms   28.7 W  meter  +4.6%  N=19109  rsd 1.7%    anchor 0.54x !!
+  [ 333/375] target/norm_post/L35/q3                 3.198 mJ/call     0.112 ms   28.5 W  meter  +2.9%  N=18339  rsd 0.8%    anchor 0.56x !!
+  [ 334/375] target/norm_post/L35/q4                 3.173 mJ/call     0.110 ms   28.8 W  meter  +1.8%  N=18781  rsd 2.0%    anchor 0.56x !!
+  [ 335/375] target/norm_post/L35/q5                 3.144 mJ/call     0.109 ms   28.9 W  meter  +0.8%  N=18940  rsd 1.9%    anchor 0.53x !!
+  [ 336/375] target/norm_post/L35/q6                 3.125 mJ/call     0.108 ms   29.0 W  meter  +6.4%  N=19572  rsd 1.2%    anchor 0.52x !!
+  [ 337/375] target/norm_post/L35/q7                 3.160 mJ/call     0.109 ms   29.0 W  meter  +6.1%  N=19083  rsd 1.9%    anchor 0.54x !!
+  [ 338/375] target/norm_post/L35/q8                 3.196 mJ/call     0.110 ms   29.1 W  meter  -0.4%  N=19244  rsd 1.3%    anchor 0.54x !!
+  [ 339/375] target/norm_post/L35/q9                 3.170 mJ/call     0.108 ms   29.1 W  meter  +3.1%  N=19160  rsd 2.0%    anchor 0.54x !!
+  [ 340/375] target/lm_head/q1                     219.773 mJ/call     3.209 ms   68.8 W  meter +19.3%  N=649    rsd 3.3%    anchor 1.26x
+  [ 341/375] target/lm_head/q2                     175.307 mJ/call     2.548 ms   68.8 W  meter  +0.8%  N=820    rsd 0.7%    anchor 0.97x
+  [ 342/375] target/lm_head/q3                     174.535 mJ/call     2.559 ms   68.3 W  meter  +0.9%  N=818    rsd 0.6%    anchor 0.97x
+  [ 343/375] target/lm_head/q4                     174.953 mJ/call     2.568 ms   68.1 W  meter  +0.9%  N=814    rsd 0.7%    anchor 0.97x
+  [ 344/375] target/lm_head/q5                     176.689 mJ/call     2.575 ms   68.5 W  meter  +0.8%  N=811    rsd 0.5%    anchor 0.97x
+  [ 345/375] target/lm_head/q6                     178.618 mJ/call     2.633 ms   68.2 W  meter  +2.5%  N=789    rsd 0.8%    anchor 1.00x
+  [ 346/375] target/lm_head/q7                     185.292 mJ/call     2.723 ms   68.0 W  meter  +2.4%  N=775    rsd 0.4%    anchor 1.06x
+  [ 347/375] target/lm_head/q8                     188.938 mJ/call     2.786 ms   68.1 W  meter  +0.8%  N=746    rsd 0.7%    anchor 1.07x
+  [ 348/375] target/lm_head/q9                     197.569 mJ/call     2.912 ms   67.8 W  meter  +2.7%  N=714    rsd 1.2%    anchor 1.12x
+  [ 349/375] target/embed/q1                         0.560 mJ/call     0.017 ms   32.8 W  meter  +2.9%  N=119481 rsd 2.3%    anchor 0.19x !!
+  [ 350/375] target/embed/q2                         0.564 mJ/call     0.017 ms   32.1 W  meter  +2.9%  N=119480 rsd 1.7%    anchor 0.20x !!
+  [ 351/375] target/embed/q3                         0.562 mJ/call     0.018 ms   32.2 W  meter  +2.6%  N=120130 rsd 0.9%    anchor 0.21x !!
+  [ 352/375] target/embed/q4                         0.550 mJ/call     0.017 ms   32.0 W  meter  +2.8%  N=120311 rsd 1.6%    anchor 0.19x !!
+  [ 353/375] target/embed/q5                         0.571 mJ/call     0.017 ms   33.1 W  meter  +4.0%  N=119956 rsd 0.9%    anchor 0.19x !!
+  [ 354/375] target/embed/q6                         0.582 mJ/call     0.017 ms   34.0 W  meter  +1.4%  N=121857 rsd 1.6%    anchor 0.19x !!
+  [ 355/375] target/embed/q7                         0.616 mJ/call     0.017 ms   35.6 W  meter  -0.2%  N=120746 rsd 1.9%    anchor 0.21x !!
+  [ 356/375] target/embed/q8                         0.647 mJ/call     0.018 ms   37.2 W  meter  +0.8%  N=120018 rsd 2.7%    anchor 0.19x !!
+  [ 357/375] target/embed/q9                         0.719 mJ/call     0.017 ms   41.6 W  meter  +4.2%  N=121463 rsd 1.4%    anchor 0.19x !!
+  [ 358/375] target/rope/q1                          4.165 mJ/call     0.137 ms   30.3 W  meter  +4.5%  N=15406  rsd 0.8%    anchor 0.53x !!
+  [ 359/375] target/rope/q2                          4.197 mJ/call     0.139 ms   30.2 W  meter  +5.1%  N=15027  rsd 1.1%    anchor 0.55x !!
+  [ 360/375] target/rope/q3                          4.179 mJ/call     0.139 ms   29.8 W  meter  +3.6%  N=15070  rsd 2.8%    anchor 0.57x !!
+  [ 361/375] target/rope/q4                          4.083 mJ/call     0.138 ms   29.5 W  meter  +3.7%  N=15040  rsd 1.3%    anchor 0.55x !!
+  [ 362/375] target/rope/q5                          4.107 mJ/call     0.140 ms   29.5 W  meter  +4.1%  N=15138  rsd 1.1%    anchor 0.55x !!
+  [ 363/375] target/rope/q6                          4.103 mJ/call     0.138 ms   29.4 W  meter  +3.4%  N=14903  rsd 1.6%    anchor 0.57x !!
+  [ 364/375] target/rope/q7                          4.037 mJ/call     0.138 ms   29.3 W  meter  +1.6%  N=15261  rsd 1.2%    anchor 0.54x !!
+  [ 365/375] target/rope/q8                          3.985 mJ/call     0.137 ms   29.2 W  meter  +3.7%  N=15239  rsd 2.2%    anchor 0.56x !!
+  [ 366/375] target/rope/q9                          4.087 mJ/call     0.141 ms   28.9 W  meter  +2.5%  N=14959  rsd 0.9%    anchor 0.56x !!
+  [ 367/375] target/norm/q1                          3.147 mJ/call     0.108 ms   29.0 W  meter  +2.4%  N=19409  rsd 1.2%    anchor 0.54x !!
+  [ 368/375] target/norm/q2                          3.189 mJ/call     0.109 ms   29.2 W  meter  +8.0%  N=19291  rsd 0.9%    anchor 0.56x !!
+  [ 369/375] target/norm/q3                          3.234 mJ/call     0.111 ms   29.2 W  meter  +5.8%  N=18839  rsd 0.9%    anchor 2.89x !!
+  [ 370/375] target/norm/q4                          3.228 mJ/call     0.110 ms   29.3 W  meter  +5.1%  N=18812  rsd 1.5%    anchor 4.19x !!
+  [ 371/375] target/norm/q5                          3.242 mJ/call     0.111 ms   29.3 W  meter  +4.2%  N=18862  rsd 0.9%    anchor 3.87x !!
+  [ 372/375] target/norm/q6                          3.238 mJ/call     0.110 ms   29.3 W  meter  +3.3%  N=18921  rsd 1.6%    anchor 3.71x !!
+  [ 373/375] target/norm/q7                          3.189 mJ/call     0.109 ms   29.3 W  meter  -1.5%  N=19312  rsd 1.4%    anchor 3.62x !!
+  [ 374/375] target/norm/q8                          3.226 mJ/call     0.110 ms   29.4 W  meter  +1.2%  N=19167  rsd 1.5%    anchor 3.57x !!
+  [ 375/375] target/norm/q9                          3.410 mJ/call     0.117 ms   29.2 W  meter +11.2%  N=18000  rsd 3.6%    anchor 3.81x !!
+
+wrote results/clear-t4-3b-nf4.json: 375 measurements, 0 outside CLEAR's bar
+metering overhead vs unmetered timing: median +3.0%, range -3.8% .. +19.3%; one NVML read takes 3.25 ms
+
+additivity: sum of parts / whole, in mJ
+  draft forward    q1   kv    110  0.866
+  draft forward    q1   kv    251  0.871
+  draft forward    q1   kv    329  0.869
+  draft forward    q2   kv     71  0.873
+  draft forward    q2   kv    152  0.864
+  draft forward    q2   kv    288  0.880
+  target forward   q1   kv    119  0.954
+  target forward   q1   kv    159  0.947
+  target forward   q1   kv    278  0.926
+  target forward   q2   kv     93  0.799
+  target forward   q2   kv    230  0.735
+  target forward   q2   kv    285  0.729
+  target forward   q3   kv     87  0.728
+  target forward   q3   kv    136  0.738
+  target forward   q3   kv    259  0.726
+  target forward   q4   kv     88  0.784
+  target forward   q4   kv    154  0.793
+  target forward   q4   kv    303  0.808
+  target forward   q5   kv     65  0.806
+  target forward   q5   kv    212  0.808
+  target forward   q5   kv    335  0.816
+  target forward   q6   kv    112  0.824
+  target forward   q6   kv    164  0.820
+  target forward   q6   kv    308  0.823
+  target forward   q7   kv     99  0.833
+  target forward   q7   kv    165  0.831
+  target forward   q7   kv    273  0.848
+  target forward   q8   kv    101  0.833
+  target forward   q8   kv    249  0.846
+  target forward   q8   kv    312  0.840
+  target forward   q9   kv     77  0.841
+  target forward   q9   kv    152  0.833
+  target forward   q9   kv    314  0.866
+  decoder layers   99 checks, ratio 0.693 .. 0.909
+
+next:  python analyze.py <sweep.json> --clear results/clear-t4-3b-nf4.json
+
+gate: results/clear-t4-3b-nf4.json
+  roles measured:         draft, target
+  replays exact:          1395/1395
+  inside 10% bar:         375/375
+  metering overhead:      +3.0% median
+  part slower than whole: 0
+  anchor vs in-pass:      0.18 .. 4.26  (375/375 anchored, 5 off)
+  forward additivity:     0.73 .. 0.95
+  layer additivity:       0.69 .. 0.91
+  !! 105 component(s) under 0.2 ms are outside the anchor band, where an in-pass span is mostly launch gaps: draft/mlp/L0/q1 0.56x (0.135 ms amplified vs 0.240 ms in the pass); draft/mlp/L0/q2 0.53x (0.134 ms amplified vs 0.252 ms in the pass); draft/mlp/L12/q1 0.59x (0.138 ms amplified vs 0.232 ms in the pass)
+  !! layer additivity 0.69 .. 0.91, outside 0.8 .. 1.25: the component split is not yet trustworthy at this level
+
+  GATE FAILED -- do not compose from this file:
+    - amplified cost does not match what the component costs inside the real pass (outside 0.7 .. 1.4), so the replay is not running the kernel the pass runs: target/layer/L0/q7/kv1 0.69x (1.769 ms amplified vs 2.571 ms in the pass); target/layer/L0/q7/kv2 0.70x (1.780 ms amplified vs 2.557 ms in the pass); target/layer/L0/q8/kv1 0.70x (1.772 ms amplified vs 2.544 ms in the pass); target/layer/L0/q9/kv1 0.69x (1.779 ms amplified vs 2.566 ms in the pass) (+1 more)
+    - forward additivity 0.73 .. 0.95, outside 0.8 .. 1.25

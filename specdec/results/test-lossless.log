@@ -1,0 +1,52 @@
+
+[greedy losslessness]
+  ok  draft=identical    k=1  accept=100.0%  tokens/round=2.00  rounds=12
+  ok  draft=identical    k=2  accept=100.0%  tokens/round=3.00  rounds=8
+  ok  draft=identical    k=3  accept=100.0%  tokens/round=4.00  rounds=6
+  ok  draft=identical    k=4  accept=100.0%  tokens/round=4.80  rounds=5
+  ok  draft=identical    k=5  accept=100.0%  tokens/round=6.00  rounds=4
+  ok  draft=identical    k=8  accept=100.0%  tokens/round=8.00  rounds=3
+  ok  draft=near-copy    k=1  accept=100.0%  tokens/round=2.00  rounds=12
+  ok  draft=near-copy    k=2  accept=63.6%  tokens/round=2.18  rounds=11
+  ok  draft=near-copy    k=3  accept=90.5%  tokens/round=3.43  rounds=7
+  ok  draft=near-copy    k=4  accept=87.5%  tokens/round=4.00  rounds=6
+  ok  draft=near-copy    k=5  accept=73.3%  tokens/round=4.00  rounds=6
+  ok  draft=near-copy    k=8  accept=52.1%  tokens/round=4.00  rounds=6
+  ok  draft=far-copy     k=1  accept=20.0%  tokens/round=1.20  rounds=20
+  ok  draft=far-copy     k=2  accept=10.0%  tokens/round=1.20  rounds=20
+  ok  draft=far-copy     k=3  accept= 6.7%  tokens/round=1.20  rounds=20
+  ok  draft=far-copy     k=4  accept= 5.0%  tokens/round=1.20  rounds=20
+  ok  draft=far-copy     k=5  accept= 4.0%  tokens/round=1.20  rounds=20
+  ok  draft=far-copy     k=8  accept= 2.5%  tokens/round=1.20  rounds=20
+  ok  draft=independent  k=1  accept= 0.0%  tokens/round=1.00  rounds=24
+  ok  draft=independent  k=2  accept= 0.0%  tokens/round=1.00  rounds=24
+  ok  draft=independent  k=3  accept= 0.0%  tokens/round=1.00  rounds=24
+  ok  draft=independent  k=4  accept= 0.0%  tokens/round=1.00  rounds=24
+  ok  draft=independent  k=5  accept= 0.0%  tokens/round=1.00  rounds=24
+  ok  draft=independent  k=8  accept= 0.0%  tokens/round=1.00  rounds=24
+
+[emitted-token bounds]
+  ok  k=1: all 16 rounds within [1, 2]
+  ok  k=4: all 7 rounds within [1, 5]
+  ok  k=8: all 7 rounds within [1, 9]
+
+[self-draft accepts all]
+  ok  k=1: self-draft accepted 100%, 2 tokens/round
+  ok  k=3: self-draft accepted 100%, 4 tokens/round
+  ok  k=6: self-draft accepted 100%, 7 tokens/round
+
+[eos handling]
+  ok  stopped at eos=13 after 7 tokens
+
+[dyga losslessness]
+  ok  dyga-1    K schedule [1, 3, 2, 4, 3, 5, 7, 6]  mean K=3.88
+  ok  dyga-4    K schedule [4, 3, 5, 7, 6, 5]  mean K=5.00
+  ok  dyga-20   K schedule [20, 19, 18, 17, 16]  mean K=18.00
+
+[dyga update rule]
+  ok  +2 on full accept, -1 otherwise, floored at 1; COGA constant
+
+[sampling distribution]
+  ok  TV(speculative, target) = 0.023 over 1200 draws
+
+all tests passed

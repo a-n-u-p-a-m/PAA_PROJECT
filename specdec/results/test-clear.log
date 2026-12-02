@@ -1,0 +1,67 @@
+
+[capture shapes]
+  ok  draft rows [1, 2], verify rows [5], prefill captured for both roles, 110 keys
+
+[replay is exact]
+  ok  428 replays bit-exact across ['attn', 'embed', 'forward', 'layer', 'lm_head', 'mlp', 'norm', 'norm_in', 'norm_post', 'prefill', 'rope']
+
+[replay cache frozen]
+  ok  50 attention replays at kv=8 identical; forward cache stays at 13; a live cache would have grown to 12
+
+[call reconstruction]
+  ok  k=1: 52 calls reconstructed exactly
+  ok  k=3: 96 calls reconstructed exactly
+  ok  k=5: 138 calls reconstructed exactly
+  ok  k=dyga-4: 57 calls reconstructed exactly
+  ok  autoregressive: 12 calls reconstructed exactly
+
+[hooks are passive]
+  ok  output identical with hooks attached
+
+[tick-aligned energy]
+  ok  24.9702 mJ/call vs true 25.1168 (0.58% off), rsd 1.33%, 5 trials of ~303 ms
+
+[slow counter reads]
+  ok  7.2 ms reads, metering overhead +0.23%, energy within 0.11%
+
+[default polling + meter check]
+  ok  20 ms poll on a 100 ms counter: 1.28% off; meter_check 5 ms -> 49.9 W, 50 ms -> 49.4 W
+
+[measure + compose]
+  ok  autoregressive 2.515 ms/tok, coga-1 5.049 ms/tok, coga-3 8.365 ms/tok; 60 additivity checks
+
+[gate]
+  ok  sound file passes; slow part, bad additivity, missing role, unanchored replay and an un-anchored file all flagged
+
+[pilot sample size]
+  ok  pilot samples 100 calls where the duration bound alone stopped at 20
+
+[chunk floor]
+  ok  chunk floors at 4 however slow the call
+
+[anchor vs in-pass]
+  ok  4x lm_head: invisible to part-vs-whole and additivity, caught by the anchor; 1.33x allowed; CPU-grade timings only warn
+
+[in-pass timer keys]
+  ok  137 keys timed in place, exactly the keys captured
+
+[in-pass two-pass partition]
+  ok  two-pass InPassTimer covers 123 keys with 0 overlap
+
+[waste split partition]
+  ok  useful + rejected + discarded_tail + verify + prefill == total (and per component)
+
+[analyze.load mixed guard]
+  ok  analyze.load refuses mixed GPUs and preserves per-file idle_watts
+
+[between-process spread]
+  ok  small spread reported; 315% fails; 315% on a 4 us call does not
+
+[error bars]
+  ok  527.00 +/- 4.32 mJ/token
+
+[merge keeps precisions apart]
+  CLEAR merge: target from /tmp/tmpmqclya4x/nf4.json (nf4) replaced by /tmp/tmpmqclya4x/fp16.json (float16)
+  ok  fp16 target replaces NF4 target wholesale; fp16 draft kept
+
+all tests passed
