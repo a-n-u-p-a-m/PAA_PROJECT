@@ -1,0 +1,26 @@
+Qwen/Qwen2.5-3B-Instruct  <-  Qwen/Qwen2.5-0.5B-Instruct
+gsm8k on Tesla T4, peak 2.9 GB
+
+    K   accept  tok/round     tok/s   speedup   draft%  draft fwd/tok   mJ/token    vs AR   dyn mJ/tok
+  ----------------------------------------------------------------------------------------------------
+   AR        -       1.00      13.6      1.00        -           0.00    3379.69     1.00      1130.52
+    9    63.8%       6.64      18.0      1.32     81.7           1.38    2800.72     0.83       955.16
+   10    61.4%       7.04      17.5      1.28     83.2           1.45    2890.02     0.86       984.03
+   11    59.4%       7.41      17.0      1.25     84.5           1.52    2994.68     0.89      1018.81
+   12    56.9%       7.70      16.5      1.21     85.6           1.60    3080.67     0.91      1031.95
+   13    55.5%       8.08      16.1      1.18     86.5           1.67    3145.33     0.93      1034.11
+   14    54.0%       8.40      15.8      1.16     87.3           1.74    3253.13     0.96      1079.00
+   15    52.7%       8.73      15.4      1.13     88.1           1.79    3315.39     0.98      1094.57
+   16    50.8%       8.94      14.9      1.09     88.7           1.87    3425.35     1.01      1118.01
+
+  latency-optimal   K = 9  (18.0 tok/s)   statistically tied: K=[9]
+  energy-optimal    K = 9  (955 mJ/token above idle)   statistically tied: K=[9]
+
+  !! the energy minimum sits at K=9, the edge of the
+     swept range. The true optimum may lie beyond it -- extend the
+     sweep past K=16 before quoting this as K*.
+
+  No trade-off within noise: K=[9] is both fastest and
+  lowest-energy. Pick the smallest and stop.
+
+wrote results/mvp-t4-nf4-k9to16-scout64.csv

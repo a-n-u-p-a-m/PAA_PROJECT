@@ -1,0 +1,10 @@
+Qwen/Qwen2.5-3B-Instruct  <-  Qwen/Qwen2.5-0.5B-Instruct
+gsm8k on Tesla T4, peak 2.9 GB
+
+    K   accept  tok/round     tok/s   speedup   draft%  draft fwd/tok   mJ/token    vs AR   dyn mJ/tok
+  ----------------------------------------------------------------------------------------------------
+    ~    63.9%       6.94      17.5     -       82.0           1.38    2860.44     -        1032.85   <- dyga-1, mean K=9.4
+    ~    50.7%       9.06      14.6     -       88.0           1.79    3372.48     -        1155.74   <- dyga-20, mean K=15.9
+    ~    63.0%       7.15      17.4     -       82.6           1.41    2881.20     -        1031.88   <- dyga-4, mean K=9.9
+
+wrote results/mvp-t4-dyga64-curve.csv

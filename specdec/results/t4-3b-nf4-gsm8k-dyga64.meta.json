@@ -1,0 +1,26 @@
+{
+  "fingerprint": "e16a5e451e3f9eb1",
+  "settings": {
+    "config": "qwen2.5-3b",
+    "quant": "nf4",
+    "draft_precision": "float16",
+    "compute_dtype": "float16",
+    "nf4_unquantized_dtype": "compute",
+    "dataset": "gsm8k",
+    "limit": 64,
+    "seed": 42,
+    "max_new_tokens": 256,
+    "sample": false,
+    "temperature": 1.0,
+    "top_p": 1.0,
+    "chat_template": true,
+    "strategies": [
+      "dyga-1",
+      "dyga-4",
+      "dyga-20"
+    ],
+    "baseline": false,
+    "repeats": 1
+  },
+  "created": "2026-12-02T11:49:27"
+}
