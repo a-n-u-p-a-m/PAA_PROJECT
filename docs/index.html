@@ -1,0 +1,1266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Where Do the Joules Go in Speculative Decoding? — Team 09 (IIIT Hyderabad)</title>
+  <meta name="description" content="Operator-level GPU energy attribution, NF4 vs. FP16 hardware physics, useful-vs.-discarded joule accounting, and multi-task validation of speculative decoding on Tesla T4 and NVIDIA A16." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --navy: #0F1526;
+      --navy-card: #182038;
+      --navy-border: #2A3656;
+      --bg: #FBFBF8;
+      --surface: #FFFFFF;
+      --surface-soft: #F2F4F9;
+      --ink: #14213D;
+      --slate: #435066;
+      --muted: #64748B;
+      --border: #DCE1EC;
+      --blue: #3356D9;
+      --blue-dark: #1F3A8A;
+      --blue-soft: #EEF2FF;
+      --blue-hero: #86A5FF;
+      --orange: #D9480F;
+      --orange-soft: #FFF1EB;
+      --orange-hero: #F4A261;
+      --green: #237A3B;
+      --green-soft: #EAF6EE;
+      --teal-hero: #5EEAD4;
+      --radius: 12px;
+      --max-w: 980px;
+      --shadow-sm: 0 2px 8px rgba(15, 21, 38, 0.05);
+      --shadow-md: 0 8px 28px rgba(15, 21, 38, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.72;
+      font-size: 16.5px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Reading progress bar */
+    #progress-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 3px;
+      width: 0%;
+      background: linear-gradient(90deg, var(--blue), var(--teal-hero));
+      z-index: 1000;
+      transition: width 0.08s linear;
+    }
+
+    /* Hero section */
+    header.hero {
+      background: radial-gradient(1200px 520px at 80% -10%, rgba(51, 86, 217, 0.28), transparent 65%),
+                  linear-gradient(180deg, #0B1020 0%, var(--navy) 100%);
+      color: #FFFFFF;
+      padding: 64px 24px 56px;
+      border-bottom: 1px solid var(--navy-border);
+    }
+
+    .hero-inner {
+      max-width: var(--max-w);
+      margin: 0 auto;
+    }
+
+    .eyebrow {
+      font-family: "JetBrains Mono", Consolas, monospace;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--blue-hero);
+      margin-bottom: 14px;
+    }
+
+    .hero h1 {
+      margin: 0 0 18px;
+      font-size: clamp(2rem, 4.4vw, 3.15rem);
+      line-height: 1.12;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+    }
+
+    .hero h1 span {
+      color: var(--blue-hero);
+    }
+
+    .hero-sub {
+      max-width: 820px;
+      color: #C7CEE6;
+      font-size: 1.12rem;
+      line-height: 1.6;
+      margin: 0 0 26px;
+    }
+
+    .authors {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 20px;
+      font-size: 0.96rem;
+      color: #E6ECFA;
+      margin-bottom: 6px;
+    }
+
+    .authors strong { font-weight: 600; }
+    .authors span.roll {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.82rem;
+      color: #9AA8CC;
+    }
+
+    .affil {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.84rem;
+      color: #9AA8CC;
+      margin-bottom: 28px;
+    }
+
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 34px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      text-decoration: none;
+      transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn:hover { transform: translateY(-1px); }
+
+    .btn-primary {
+      background: var(--blue);
+      color: #FFFFFF;
+      border: 1px solid #4A6CF0;
+    }
+    .btn-primary:hover { background: #2949C4; }
+
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.06);
+      color: #E6ECFA;
+      border: 1px solid var(--navy-border);
+    }
+    .btn-ghost:hover {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: var(--blue-hero);
+    }
+
+    /* Hero KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+    }
+
+    .kpi-card {
+      background: var(--navy-card);
+      border: 1px solid var(--navy-border);
+      border-radius: var(--radius);
+      padding: 16px 16px 15px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .kpi-card::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: var(--accent, var(--blue-hero));
+    }
+
+    .kpi-label {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #9AA8CC;
+      margin-bottom: 6px;
+    }
+
+    .kpi-value {
+      font-size: 1.28rem;
+      font-weight: 800;
+      color: var(--accent, #FFFFFF);
+      line-height: 1.2;
+      margin-bottom: 5px;
+    }
+
+    .kpi-desc {
+      font-size: 0.82rem;
+      color: #C7CEE6;
+      line-height: 1.4;
+    }
+
+    /* Sticky Section Nav */
+    nav.toc {
+      position: sticky;
+      top: 0;
+      z-index: 900;
+      background: rgba(251, 251, 248, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .toc-inner {
+      max-width: var(--max-w);
+      margin: 0 auto;
+      padding: 10px 24px;
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .toc-inner::-webkit-scrollbar { display: none; }
+
+    .toc a {
+      white-space: nowrap;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--slate);
+      text-decoration: none;
+      padding: 5px 11px;
+      border-radius: 999px;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .toc a:hover, .toc a.active {
+      background: var(--blue-soft);
+      color: var(--blue-dark);
+    }
+
+    /* Main Content Container */
+    main {
+      max-width: var(--max-w);
+      margin: 0 auto;
+      padding: 44px 24px 80px;
+    }
+
+    section {
+      margin-bottom: 60px;
+      scroll-margin-top: 66px;
+    }
+
+    .sec-kicker {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--blue);
+      margin-bottom: 6px;
+    }
+
+    h2 {
+      margin: 0 0 18px;
+      font-size: clamp(1.48rem, 2.6vw, 1.95rem);
+      line-height: 1.2;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+
+    h3 {
+      margin: 28px 0 10px;
+      font-size: 1.18rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    p {
+      margin: 0 0 16px;
+      color: var(--slate);
+    }
+
+    strong { color: var(--ink); }
+
+    code {
+      font-family: "JetBrains Mono", Consolas, monospace;
+      font-size: 0.87em;
+      background: var(--surface-soft);
+      color: var(--blue-dark);
+      padding: 2px 6px;
+      border-radius: 5px;
+      border: 1px solid #E2E7F2;
+    }
+
+    /* Callouts */
+    .callout {
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      margin: 22px 0;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--blue);
+      background: var(--blue-soft);
+    }
+    .callout.orange {
+      border-left-color: var(--orange);
+      background: var(--orange-soft);
+      border-color: #F6D5C7;
+    }
+    .callout.green {
+      border-left-color: var(--green);
+      background: var(--green-soft);
+      border-color: #C7E4CF;
+    }
+    .callout.dark {
+      background: var(--navy);
+      color: #E6ECFA;
+      border-color: var(--navy-border);
+      border-left-color: var(--teal-hero);
+    }
+    .callout.dark strong { color: #FFFFFF; }
+    .callout.dark p { color: #C7CEE6; margin-bottom: 0; }
+    .callout-title {
+      font-weight: 700;
+      font-size: 0.96rem;
+      margin-bottom: 6px;
+      color: var(--ink);
+    }
+    .callout.orange .callout-title { color: var(--orange); }
+    .callout.green .callout-title { color: var(--green); }
+    .callout.dark .callout-title { color: var(--teal-hero); }
+    .callout p:last-child { margin-bottom: 0; }
+
+    /* Figure cards */
+    figure.fig-card {
+      margin: 26px 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    figure.fig-card img {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 6px;
+      cursor: zoom-in;
+      transition: opacity 0.15s ease;
+    }
+    figure.fig-card img:hover { opacity: 0.96; }
+
+    figcaption {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid #EEF1F7;
+      font-size: 0.9rem;
+      line-height: 1.55;
+      color: var(--slate);
+    }
+
+    figcaption strong { color: var(--ink); }
+
+    .zoom-hint {
+      display: inline-block;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.74rem;
+      color: var(--muted);
+      margin-left: 8px;
+    }
+
+    /* Two-column trace / card grids */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 18px;
+      margin: 22px 0;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin: 22px 0;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .card h4 {
+      margin: 0 0 8px;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .card p {
+      font-size: 0.93rem;
+      margin: 0;
+      line-height: 1.58;
+    }
+
+    .badge {
+      display: inline-block;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+    .badge-blue { background: var(--blue-soft); color: var(--blue-dark); }
+    .badge-orange { background: var(--orange-soft); color: var(--orange); }
+    .badge-green { background: var(--green-soft); color: var(--green); }
+
+    /* Trace Legend Pills */
+    .trace-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 10px 0 4px;
+      font-size: 0.85rem;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 6px;
+      font-weight: 600;
+    }
+    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      margin: 22px 0;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      box-shadow: var(--shadow-sm);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    thead th {
+      background: var(--navy);
+      color: #FFFFFF;
+      font-weight: 600;
+      text-align: left;
+      padding: 11px 14px;
+      white-space: nowrap;
+    }
+
+    tbody td {
+      padding: 10px 14px;
+      border-top: 1px solid #EAEEF5;
+      color: var(--ink);
+      vertical-align: top;
+    }
+
+    tbody tr:nth-child(even) { background: #F8FAFD; }
+    tbody tr.hl-green { background: var(--green-soft); }
+    tbody tr.hl-orange { background: var(--orange-soft); }
+    tbody tr.hl-blue { background: var(--blue-soft); }
+    td.num, th.num { text-align: right; font-family: "JetBrains Mono", monospace; font-size: 0.85rem; }
+    .tag-pass { color: var(--green); font-weight: 700; font-family: "JetBrains Mono", monospace; }
+    .tag-warn { color: var(--orange); font-weight: 700; font-family: "JetBrains Mono", monospace; }
+
+    /* Code blocks */
+    .code-block {
+      position: relative;
+      background: #0F1526;
+      color: #E6ECFA;
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      overflow-x: auto;
+      font-family: "JetBrains Mono", Consolas, monospace;
+      font-size: 0.84rem;
+      line-height: 1.65;
+      margin: 18px 0;
+      border: 1px solid var(--navy-border);
+    }
+
+    .copy-btn {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: rgba(255, 255, 255, 0.1);
+      color: #C7CEE6;
+      border: 1px solid var(--navy-border);
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.74rem;
+      cursor: pointer;
+    }
+    .copy-btn:hover { background: rgba(255, 255, 255, 0.2); color: #FFFFFF; }
+
+    /* Takeaway numbered list */
+    .takeaway-card {
+      display: grid;
+      grid-template-columns: 44px 1fr;
+      gap: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .takeaway-num {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--navy);
+      color: var(--blue-hero);
+      font-family: "JetBrains Mono", monospace;
+      font-weight: 800;
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 2px;
+    }
+
+    /* Inline SVG Diagram container */
+    .diagram-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 16px;
+      margin: 22px 0;
+      box-shadow: var(--shadow-sm);
+      overflow-x: auto;
+    }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      padding: 32px 24px;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    .footer-inner {
+      max-width: var(--max-w);
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    footer a { color: var(--blue); text-decoration: none; font-weight: 600; }
+    footer a:hover { text-decoration: underline; }
+
+    /* Lightbox modal */
+    #lightbox {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(11, 16, 32, 0.92);
+      z-index: 2000;
+      padding: 28px;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      cursor: zoom-out;
+    }
+    #lightbox.open { display: flex; }
+    #lightbox img {
+      max-width: 96vw;
+      max-height: 82vh;
+      border-radius: 8px;
+      background: #FFFFFF;
+      padding: 6px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    }
+    #lightbox p {
+      color: #E6ECFA;
+      max-width: 900px;
+      text-align: center;
+      margin-top: 14px;
+      font-size: 0.92rem;
+    }
+
+    @media (max-width: 860px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 520px) {
+      .kpi-grid { grid-template-columns: 1fr; }
+      header.hero { padding: 44px 18px 40px; }
+      main { padding: 32px 18px 60px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="progress-bar"></div>
+
+  <!-- HERO -->
+  <header class="hero">
+    <div class="hero-inner">
+      <div class="eyebrow">Programming AI Accelerators · IIIT Hyderabad · Team 09 Project Page</div>
+      <h1>Where Do the Joules Go in <span>Speculative Decoding?</span></h1>
+      <p class="hero-sub">
+        Speculative decoding speeds up LLM inference without changing a single output token — yet faster does not always mean greener. Using a hardened operator-level GPU energy profiler across <strong>20,712 lossless generations</strong> on Tesla T4 and NVIDIA A16, we trace every millijoule down to individual sub-layers, CUDA kernels, and discarded draft tokens.
+      </p>
+
+      <div class="authors">
+        <span><strong>Anupam Dwivedi</strong> <span class="roll">(2025201032)</span></span>
+        <span><strong>Ankit Kumar</strong> <span class="roll">(2025201022)</span></span>
+        <span><strong>Kanishk Kumar</strong> <span class="roll">(2025201035)</span></span>
+      </div>
+      <div class="affil">
+        IIIT Hyderabad &nbsp;·&nbsp; Qwen2.5-3B / 7B &larr; Qwen2.5-0.5B &nbsp;·&nbsp; Tesla T4 (70 W) &amp; NVIDIA A16 (62.5 W)
+      </div>
+
+      <div class="cta-row">
+        <a class="btn btn-primary" href="https://github.com/a-n-u-p-a-m/PAA_PROJECT" target="_blank" rel="noopener">
+          <svg width="17" height="17" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+          Code &amp; Data on GitHub
+        </a>
+        <a class="btn btn-ghost" href="assets/Team09_Final_Report.pdf" target="_blank" rel="noopener">Technical Report (PDF)</a>
+        <a class="btn btn-ghost" href="assets/Team09_Final_Slides.pdf" target="_blank" rel="noopener">Final Slides (PDF)</a>
+        <a class="btn btn-ghost" href="#takeaways">Jump to Takeaways &darr;</a>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card" style="--accent: var(--blue-hero);">
+          <div class="kpi-label">Hardened CLEAR Library</div>
+          <div class="kpi-value">682 Keys</div>
+          <div class="kpi-desc">2,790 bit-exact replays · 100% &lt;10% RSD · 0 part&gt;whole</div>
+        </div>
+        <div class="kpi-card" style="--accent: var(--teal-hero);">
+          <div class="kpi-label">Wall K* Prediction</div>
+          <div class="kpi-value">6 / 6 PASS</div>
+          <div class="kpi-desc">5/6 exact (|&Delta;K|=0), including zero-shot HumanEval &amp; CNN/DM</div>
+        </div>
+        <div class="kpi-card" style="--accent: var(--orange-hero);">
+          <div class="kpi-label">Quantization Flip (K=5)</div>
+          <div class="kpi-value">&minus;11% to &minus;16%</div>
+          <div class="kpi-desc">FP16 beats 4-bit NF4 on wall energy (&minus;23% dynamic)</div>
+        </div>
+        <div class="kpi-card" style="--accent: var(--orange-hero);">
+          <div class="kpi-label">Latency-Only Trap</div>
+          <div class="kpi-value">+36.6% Dyn</div>
+          <div class="kpi-desc">Fastest K=3 wastes +320 mJ/tok (GSM8K) &amp; +351 mJ (HumanEval)</div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- STICKY TOC -->
+  <nav class="toc" aria-label="Page sections">
+    <div class="toc-inner">
+      <a href="#problem">1. Problem</a>
+      <a href="#approach">2. Approach</a>
+      <a href="#validation">3. CLEAR Validation</a>
+      <a href="#physics">4. NVML &amp; DVFS Physics</a>
+      <a href="#flip">5. Quantization Flip &amp; Floor</a>
+      <a href="#waste">6. Where Joules Go</a>
+      <a href="#generalization">7. Cross-Task &amp; DYGA</a>
+      <a href="#takeaways">8. Big Takeaways</a>
+      <a href="#reproduce">9. Reproduce</a>
+    </div>
+  </nav>
+
+  <main>
+    <!-- 1. PROBLEM -->
+    <section id="problem">
+      <div class="sec-kicker">01 // The Problem</div>
+      <h2>Why Faster Speculative Decoding Can Secretly Burn More Energy</h2>
+      <p>
+        Standard autoregressive LLM decoding generates one token at a time, leaving modern GPUs heavily memory-bandwidth bound. <strong>Speculative decoding</strong> fixes this bottleneck by pairing a tiny <em>draft model</em> (here, <code>Qwen2.5-0.5B-Instruct</code>) with a larger <em>target model</em> (<code>Qwen2.5-3B-Instruct</code> or <code>7B-Instruct</code>). In each round, the draft model rapidly proposes <strong>K</strong> candidate tokens sequentially, and the target model verifies all <strong>K+1</strong> positions in a <strong>single parallel forward pass</strong>. Every accepted token is guaranteed mathematically identical to plain greedy decoding — <strong>100% lossless</strong>.
+      </p>
+      <p>
+        However, draft tokens that disagree with the target are thrown away, along with every token drafted <em>after</em> the first mismatch. That creates a fundamental tension: larger <code>K</code> amortizes the target's weight reads over more tokens (improving latency), but drives up discarded draft work (inflating energy). Prior benchmarks (such as Dutta et al., <em>Findings of EACL 2026</em>) observed that latency-optimal and energy-optimal draft lengths diverge using coarse model-level tools (CodeCarbon / 1 Hz NVML polling), but left three core questions unanswered:
+      </p>
+      <div class="grid-3">
+        <div class="card">
+          <span class="badge badge-blue">Question 1</span>
+          <h4>Which Kernels Burn the Joules?</h4>
+          <p>Inside draft vs. target attention, MLP, norms, and <code>lm_head</code>, how does the GPU's energy profile shift as <code>K</code> grows?</p>
+        </div>
+        <div class="card">
+          <span class="badge badge-orange">Question 2</span>
+          <h4>What Is the True Cost of Rejection?</h4>
+          <p>How many millijoules go to useful accepted tokens versus the first mismatch versus the post-mismatch discarded tail?</p>
+        </div>
+        <div class="card">
+          <span class="badge badge-green">Question 3</span>
+          <h4>How Do Precision &amp; GPUs Interact?</h4>
+          <p>Does 4-bit NF4 quantization still save energy when target verification widens from 1 token to <code>K+1</code> parallel tokens?</p>
+        </div>
+      </div>
+
+      <figure class="fig-card">
+        <div class="grid-2" style="margin: 0;">
+          <div>
+            <div style="font-weight:700; font-size:0.92rem; color:var(--orange); margin-bottom:8px;">K = 4 &nbsp;&middot;&nbsp; 44% of drafted tokens thrown away</div>
+            <img src="assets/traces/trace_7b_k4.png" alt="Token-level execution trace at K=4 showing accepted, rejected, discarded tail, and bonus tokens" data-caption="Exact speculative decoding trace on GSM8K prompt #588 (Qwen2.5-7B ← 0.5B) at K=4: 44% of drafted tokens are wasted." />
+          </div>
+          <div>
+            <div style="font-weight:700; font-size:0.92rem; color:var(--orange); margin-bottom:8px;">K = 8 &nbsp;&middot;&nbsp; 62% of drafted tokens thrown away</div>
+            <img src="assets/traces/trace_7b_k8.png" alt="Token-level execution trace at K=8 showing prefix rejection inflating discarded tail" data-caption="Exact same prompt at K=8: Round 0 still accepts only 1 token, so doubling K wastes 4 extra draft passes (62% total waste) while emitting byte-identical text." />
+          </div>
+        </div>
+        <div class="trace-legend">
+          <span class="pill" style="background:#EAF6EE; color:#237A3B;"><span class="dot" style="background:#237A3B;"></span>Green: Accepted (u_draft)</span>
+          <span class="pill" style="background:#FFF1EB; color:#D9480F;"><span class="dot" style="background:#D9480F;"></span>Orange: 1st Mismatch (rej_tok)</span>
+          <span class="pill" style="background:#EEF1F6; color:#435066;"><span class="dot" style="background:#64748B;"></span>Grey: Discarded Tail (dis_tail)</span>
+          <span class="pill" style="background:#EEF2FF; color:#1F3A8A;"><span class="dot" style="background:#1F3A8A;"></span>Navy: Free Target Bonus</span>
+        </div>
+        <figcaption>
+          <strong>Visualizing Speculative Waste (GSM8K #588).</strong> Verification follows a strict prefix rule: once the target disagrees at the orange token, every grey token drafted afterward is discarded without ever being judged. Both runs emit byte-identical output. <span class="zoom-hint">[Click any figure to zoom]</span>
+        </figcaption>
+      </figure>
+    </section>
+
+    <!-- 2. APPROACH -->
+    <section id="approach">
+      <div class="sec-kicker">02 // Approach &amp; Hardened CLEAR</div>
+      <h2>Building a Microsecond-Scale GPU Energy Microscope</h2>
+      <p>
+        Standard GPU power sensors (NVIDIA NVML) update only every <strong>~101 ms</strong> on a Tesla T4 — far slower than a single draft forward pass (~35 ms) or an individual attention/MLP sub-layer (0.2–3 ms). Simply reading NVML around short phases aliases against the counter tick and produces severe distortion.
+      </p>
+      <p>
+        To overcome this, we built a deterministic, <strong>100% lossless-gated</strong> speculative decoding engine (<code>COGA-1..16</code> and adaptive <code>DYGA-{1,4,20}</code>) held strictly to the protocol of Dutta et al. (EACL 2026: batch size 1, greedy decoding, QLoRA NF4 + matched FP16 comparison, model chat templates), and engineered <strong>Hardened CLEAR</strong> — adapting Jain et al.'s (2025) operator replay framework with <strong>six critical hardware &amp; correctness upgrades</strong>:
+      </p>
+
+      <!-- Clean inline SVG Pipeline Diagram -->
+      <div class="diagram-box" role="img" aria-label="Hardened CLEAR 4-stage pipeline diagram">
+        <svg viewBox="0 0 920 156" width="100%" style="min-width:680px; display:block;" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#3356D9"/>
+            </marker>
+          </defs>
+          <!-- Box 1 -->
+          <rect x="6" y="14" width="166" height="128" rx="10" fill="#EEF2FF" stroke="#3356D9" stroke-width="1.5"/>
+          <text x="18" y="36" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700" fill="#3356D9">STAGE 1 · CAPTURE</text>
+          <text x="18" y="56" font-family="Inter, sans-serif" font-size="12.5" font-weight="700" fill="#14213D">Dual-Model q-Grid</text>
+          <text x="18" y="76" font-family="Inter, sans-serif" font-size="10.5" fill="#435066">Draft q∈{1,2} (68 keys)</text>
+          <text x="18" y="93" font-family="Inter, sans-serif" font-size="10.5" fill="#435066">Target q=1..9 (307 keys)</text>
+          <text x="18" y="110" font-family="Inter, sans-serif" font-size="10.5" fill="#435066">3 rep layers × 3 KV bins</text>
+          <text x="18" y="128" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#1F3A8A">FrozenLayerCache KV</text>
+
+          <line x1="172" y1="78" x2="195" y2="78" stroke="#3356D9" stroke-width="2" marker-end="url(#arr)"/>
+
+          <!-- Box 2 -->
+          <rect x="198" y="14" width="170" height="128" rx="10" fill="#FFF1EB" stroke="#D9480F" stroke-width="1.5"/>
+          <text x="210" y="36" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700" fill="#D9480F">STAGE 1b · ANCHOR</text>
+          <text x="210" y="56" font-family="Inter, sans-serif" font-size="12.5" font-weight="700" fill="#14213D">In-Pass CUDA Events</text>
+          <text x="210" y="76" font-family="Inter, sans-serif" font-size="10.5" fill="#435066">Leaf-only non-nested hooks</text>
+          <text x="210" y="93" font-family="Inter, sans-serif" font-size="10.5" fill="#435066">Zero sync inside loop</text>
+          <text x="210" y="110" font-family="Inter, sans-serif" font-size="10.5" fill="#435066">Catches 4.2–4.4× bad</text>
+          <text x="210" y="128" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#D9480F">cuBLAS kernel picks</text>
+
+          <line x1="368" y1="78" x2="391" y2="78" stroke="#3356D9" stroke-width="2" marker-end="url(#arr)"/>
+
+          <!-- Box 3 -->
+          <rect x="394" y="14" width="172" height="128" rx="10" fill="#EEF2FF" stroke="#3356D9" stroke-width="1.5"/>
+          <text x="406" y="36" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700" fill="#3356D9">STAGE 2–3 · AMPLIFY</text>
+          <text x="406" y="56" font-family="Inter, sans-serif" font-size="12.5" font-weight="700" fill="#14213D">Tick-Aligned Replay</text>
+          <text x="406" y="76" font-family="Inter, sans-serif" font-size="10.5" fill="#435066">2,790 bit-exact replays</text>
+          <text x="406" y="93" font-family="Inter, sans-serif" font-size="10.5" fill="#435066">1.5 s settle + cold P_idle</text>
+          <text x="406" y="110" font-family="Inter, sans-serif" font-size="10.5" fill="#435066">20 ms async NVML poller</text>
+          <text x="406" y="128" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#1F3A8A">5 trials ≥ 20 ticks (~2 s)</text>
+
+          <line x1="566" y1="78" x2="589" y2="78" stroke="#3356D9" stroke-width="2" marker-end="url(#arr)"/>
+
+          <!-- Box 4 -->
+          <rect x="592" y="14" width="154" height="128" rx="10" fill="#EAF6EE" stroke="#237A3B" stroke-width="1.5"/>
+          <text x="604" y="36" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700" fill="#237A3B">STAGE 4 · GATE</text>
+          <text x="604" y="56" font-family="Inter, sans-serif" font-size="12.5" font-weight="700" fill="#14213D">8-Check Quality Gate</text>
+          <text x="604" y="76" font-family="Inter, sans-serif" font-size="10.5" fill="#435066">0 replay mismatches</text>
+          <text x="604" y="93" font-family="Inter, sans-serif" font-size="10.5" fill="#435066">100% &lt; 10% RSD</text>
+          <text x="604" y="110" font-family="Inter, sans-serif" font-size="10.5" fill="#435066">0 part&gt;whole · ≤75 W</text>
+          <text x="604" y="128" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#237A3B">Anchor [0.7×, 1.4×]</text>
+
+          <line x1="746" y1="78" x2="769" y2="78" stroke="#3356D9" stroke-width="2" marker-end="url(#arr)"/>
+
+          <!-- Box 5 -->
+          <rect x="772" y="14" width="142" height="128" rx="10" fill="#0F1526" stroke="#2A3656" stroke-width="1.5"/>
+          <text x="784" y="36" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700" fill="#5EEAD4">COMPOSE</text>
+          <text x="784" y="56" font-family="Inter, sans-serif" font-size="12.5" font-weight="700" fill="#FFFFFF">E(K) &amp; Waste</text>
+          <text x="784" y="76" font-family="Inter, sans-serif" font-size="10.5" fill="#C7CEE6">Wall &amp; Dynamic E(K)</text>
+          <text x="784" y="93" font-family="Inter, sans-serif" font-size="10.5" fill="#C7CEE6">5-way token fate split</text>
+          <text x="784" y="110" font-family="Inter, sans-serif" font-size="10.5" fill="#C7CEE6">0.5B Draft-Only Floor</text>
+          <text x="784" y="128" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#86A5FF">Zero-shot transfer!</text>
+        </svg>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h4>1. Frozen KV-Cache Replay &amp; Multi-Width Grid</h4>
+          <p>Replaying HuggingFace attention against a live <code>DynamicCache</code> grows KV memory on every repeat until OOM. Our <code>FrozenLayerCache</code> performs real <code>torch.cat</code> concatenation (preserving exact memory bandwidth cost) without storing the appended entries, keyed across draft <code>q∈{1,2}</code>, target <code>q=1..9</code>, and 3 KV length bins.</p>
+        </div>
+        <div class="card">
+          <h4>2. Async Tick-Aligned Poller + 1.5 s Settle</h4>
+          <p>Reading NVML synchronously inside a loop (~2 ms/read on T4) inflated norms by 60%, while reading at arbitrary timestamps added &plusmn;20% tick aliasing. Our 20 ms background poller slices 5 continuous trials strictly at T4's 101 ms tick edges (~2 s/trial) after a 1.5 s thermal burn-in, cutting metering overhead to <strong>+3.0–3.5%</strong>.</p>
+        </div>
+        <div class="card">
+          <h4>3. Leaf-Only CUDA-Event In-Pass Anchor</h4>
+          <p>Bit-exact replay proves identical <em>outputs</em>, not identical <em>cuBLAS kernels</em>: earlier NF4 <code>lm_head</code> replays ran 4.4&times; slower than in-pass while passing every published CLEAR gate! Timing modules in place with non-nested CUDA events catches stable-but-wrong kernel picks automatically (and flagged A16 CLEAR runs at 0.5–0.7&times;, which we archived rather than quoting).</p>
+        </div>
+        <div class="card">
+          <h4>4. Strict Hardware &amp; Metric Discipline</h4>
+          <p>We fixed a silent <code>bitsandbytes</code> bug where unquantized <code>lm_head</code> stayed in <code>bf16</code> (4.6&times; slower on T4), strictly separate Tesla T4 (70 W) from NVIDIA A16 (62.5 W), distinguish internal additivity (<code>CompCap%</code>) from end-to-end capture (<code>E_rat</code>), and report both <strong>Wall</strong> and <strong>Dynamic</strong> (above-idle) energy.</p>
+        </div>
+      </div>
+
+      <p>
+        Because component energy is a property of the operator and GPU — while <code>K</code> and the task only change <em>how many times</em> each shape executes — measuring <code>682</code> keys once on GSM8K lets us compose <strong>E(K)</strong> across all draft lengths and even <strong>zero-shot onto unseen tasks</strong> (HumanEval and CNN/DM) using only their per-round execution trace (<code>round_detail</code>).
+      </p>
+    </section>
+
+    <!-- 3. CLEAR VALIDATION -->
+    <section id="validation">
+      <div class="sec-kicker">03 // Validating the Microscope</div>
+      <h2>Hardened CLEAR Matches Time Within 0.99–1.04&times; &amp; Passes 6/6 Wall K*</h2>
+      <p>
+        Before trusting any sub-layer breakdown, we ran <strong>same-session paired validations</strong> on Tesla T4 — executing live NVML sweeps immediately after CLEAR calibration on the exact same physical GPU and VM to eliminate cross-VM idle-power or host-CPU drift — alongside our full 256-prompt GSM8K sweeps and Session 2 zero-shot T4 runs.
+      </p>
+
+      <figure class="fig-card">
+        <img src="assets/figures/fig1_composed_vs_measured.png" alt="Figure 1: Composed CLEAR vs. Live Measured NVML energy and latency across K for NF4 and FP16 on Tesla T4" data-caption="Figure 1: Same-session paired validation on Tesla T4 (NF4 n=64, FP16 n=32). Composed latency tracks live wall-clock time within 0.99–1.04× across every K, and wall-energy capture reaches 86–94% for AR and K ≥ 4." />
+        <figcaption>
+          <strong>Figure 1 — Paired T4 Validation (Composed CLEAR vs. Measured NVML).</strong> Composed time matches live latency within <strong>0.99–1.04&times;</strong> everywhere. Wall energy capture (<code>E_rat</code>) sits at <strong>86–94%</strong> for AR and <code>K &ge; 4</code>, with a sharp, systematic dip to <strong>73–76%</strong> on FP16 <code>K = 1–3</code> that turned out to be real GPU DVFS physics (Section 4).
+        </figcaption>
+      </figure>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Tesla T4 Validation Sweep</th>
+              <th>Dataset (n)</th>
+              <th>Precision</th>
+              <th class="num">CLEAR Wall K*</th>
+              <th class="num">NVML Wall K*</th>
+              <th class="num">|&Delta;K|</th>
+              <th>Verdict &amp; Context</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="hl-green">
+              <td><code>3b-nf4.json</code></td>
+              <td>GSM8K (256)</td>
+              <td>NF4</td>
+              <td class="num">5</td>
+              <td class="num">5</td>
+              <td class="num">0</td>
+              <td><span class="tag-pass">EXACT PASS</span> &nbsp;Full 256-prompt benchmark</td>
+            </tr>
+            <tr class="hl-green">
+              <td><code>3b-fp16.json</code></td>
+              <td>GSM8K (256)</td>
+              <td>FP16</td>
+              <td class="num">5</td>
+              <td class="num">5</td>
+              <td class="num">0</td>
+              <td><span class="tag-pass">EXACT PASS</span> &nbsp;Full 256-prompt benchmark</td>
+            </tr>
+            <tr class="hl-green">
+              <td><code>t4-paired-3b-fp16-gsm8k.json</code></td>
+              <td>GSM8K (32)</td>
+              <td>FP16</td>
+              <td class="num">5</td>
+              <td class="num">5</td>
+              <td class="num">0</td>
+              <td><span class="tag-pass">EXACT PASS</span> &nbsp;Same-session paired validation</td>
+            </tr>
+            <tr>
+              <td><code>t4-paired-3b-nf4-gsm8k.json</code></td>
+              <td>GSM8K (64)</td>
+              <td>NF4</td>
+              <td class="num">6</td>
+              <td class="num">5</td>
+              <td class="num">1</td>
+              <td><span class="tag-pass">PASS (|&Delta;K|=1)</span> &nbsp;Flat basin (2,253 vs 2,254 mJ)</td>
+            </tr>
+            <tr class="hl-blue">
+              <td><code>t4-3b-nf4-humaneval64.json</code></td>
+              <td>HumanEval (64)</td>
+              <td>NF4</td>
+              <td class="num">5</td>
+              <td class="num">5</td>
+              <td class="num">0</td>
+              <td><span class="tag-pass">ZERO-SHOT EXACT</span> &nbsp;Unseen code task, no re-profile</td>
+            </tr>
+            <tr class="hl-blue">
+              <td><code>t4-3b-nf4-cnndm64.json</code></td>
+              <td>CNN/DM (64)</td>
+              <td>NF4</td>
+              <td class="num">1</td>
+              <td class="num">1</td>
+              <td class="num">0</td>
+              <td><span class="tag-pass">ZERO-SHOT EXACT</span> &nbsp;Unseen summarization, no re-profile</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout orange">
+        <div class="callout-title">Scientific Transparency: Where Static CLEAR Succeeds vs. Fails</div>
+        <p>
+          Hardened CLEAR passes <strong>6/6 Wall K*</strong> tests (<strong>5/6 exact</strong>) — including zero-shot cross-task prediction — with <code>2,790/2,790</code> bit-exact replays, <code>100% &lt; 10%</code> RSD, and <code>0</code> part-slower-than-whole violations (<code>265/270</code> NF4 &amp; <code>299/307</code> FP16 gated anchors pass; 5–8 borderline cold-cache Layer-0 keys sit at 0.69–0.70&times;). However, static CLEAR <strong>misses dynamic-energy K* by |&Delta;K| = 2–3</strong>. Investigating that exact discrepancy led directly to our two hardware-physics discoveries below.
+        </p>
+      </div>
+    </section>
+
+    <!-- 4. HARDWARE PHYSICS -->
+    <section id="physics">
+      <div class="sec-kicker">04 // Hardware Measurement Discoveries</div>
+      <h2>101 ms NVML Phase Smearing &amp; ~115 ms T4 DVFS Decay</h2>
+      <p>
+        Comparing isolated steady-state CLEAR measurements against live per-phase NVML telemetry exposed two subtle measurement phenomena that affect anyone profiling alternating fast/slow workloads on modern GPUs:
+      </p>
+
+      <figure class="fig-card">
+        <img src="assets/figures/fig2_power_smearing_dvfs.png" alt="Figure 2: NVML 101 ms phase smearing producing 92.9 W draft artifact on 70 W T4, and T4 DVFS relaxation cliff between K=3 and K=4" data-caption="Figure 2: Left — Coarse NVML reports an impossible 92.9 W for FP16 K=1 drafting on a 70 W T4 because verify ticks bleed across the 101 ms sensor cadence; CLEAR recovers true 35.6 W draft & 67.0 W verify power. Right — Live average power drops sharply at K=4 once draft bursts exceed T4's ~100–130 ms DVFS decay time." />
+        <figcaption>
+          <strong>Figure 2 — Why Naive NVML Lies &amp; Why Static CLEAR Under-Predicts Short-K Power.</strong> (Left) Coarse NVML reports <strong>92.9 W</strong> for FP16 <code>K=1</code> draft on a 70 W TDP-capped T4; isolated CLEAR recovers true <strong>35.6 W</strong> draft and <strong>67.0 W</strong> verify. (Right) Live T4 power stays pinned hot at <code>70.4 &rarr; 66.7 &rarr; 62.1 W</code> for <code>K=1..3</code> (draft &lt; 100 ms), then drops steeply to <code>51.3 &rarr; 46.2 W</code> once <code>K &ge; 4</code> crosses ~130 ms.
+        </figcaption>
+      </figure>
+
+      <div class="grid-2">
+        <div class="card">
+          <span class="badge badge-orange">Discovery 1 · Sensor Aliasing</span>
+          <h4>101 ms NVML Phase Smearing (92.9 W Artifact)</h4>
+          <p>On Tesla T4, NVML's onboard energy counter ticks roughly every <strong>101 ms</strong>. At <code>K=1</code>, a 32 ms draft pass immediately follows a 67 W target verify pass — so the verify tick lands inside the draft timestamp window, making the tiny 0.5B draft look like it drew <strong>92.9 W</strong> (above the GPU's 70 W physical cap!). Isolated <code>&ge;300 ms</code> CLEAR loops eliminate smearing completely.</p>
+        </div>
+        <div class="card">
+          <span class="badge badge-blue">Discovery 2 · Clock Carry-Over</span>
+          <h4>~100–130 ms T4 DVFS Decay Cliff</h4>
+          <p>When <code>K = 1, 2, 3</code>, the entire draft burst finishes in under 100 ms — faster than T4's DVFS controller can downclock from the preceding verify pass. The 0.5B draft runs at hot boost clocks (<code>62–70 W</code>), explaining the <code>E_rat = 73–76%</code> residual and the dynamic-K* gap. At <code>K &ge; 4</code> (&ge;130 ms draft), DVFS relaxes to <code>46–51 W</code> and <code>E_rat</code> snaps straight back to <strong>86–91%</strong>.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. QUANTIZATION FLIP -->
+    <section id="flip">
+      <div class="sec-kicker">05 // Centerpiece Empirical Finding</div>
+      <h2>The Quantization Flip, the 0.5B Draft-Only Floor &amp; the +36.6% Latency Trap</h2>
+      <p>
+        Conventional wisdom holds that 4-bit NF4 quantization is always faster and more energy-efficient than FP16 at batch size 1 because autoregressive decoding is memory-bandwidth bound. <strong>Under speculative decoding, that law flips completely.</strong>
+      </p>
+
+      <figure class="fig-card">
+        <img src="assets/figures/fig4_nf4_vs_fp16_flip.png" alt="Figure 4: Tesla T4 256-prompt GSM8K wall and dynamic energy curves showing NF4 vs FP16 crossover, 0.5B draft-only floor, and K=3 latency trap" data-caption="Figure 4: Tesla T4 GSM8K (n=256) wall and dynamic energy vs. K. NF4 beats FP16 by 17% at AR, but FP16 flips and wins by −11% wall (−16% paired) and −23% dynamic at K=5, capturing 64.4% of maximum AR→0.5B-floor savings." />
+        <figcaption>
+          <strong>Figure 4 — The Quantization Flip &amp; Dual Energy Bounds (T4 GSM8K, n=256).</strong> At AR, NF4 beats FP16 by <strong>&minus;17%</strong> (3,242 vs. 3,890 mJ/tok). Once speculation starts, <strong>FP16 flips and wins across the board</strong> — beating NF4 at <code>K=5</code> by <strong>&minus;11% wall</strong> (2,181 vs. 2,452 mJ/tok; <strong>&minus;16%</strong> same-session paired) and <strong>&minus;23% dynamic</strong> (860 vs. 1,118 mJ/tok). Against the CLEAR-inferred <strong>0.5B Draft-Only Floor</strong> (green dashed line: 1,237 mJ wall / 210 mJ dyn), FP16 <code>K=5</code> already captures <strong>64.4%</strong> of maximum theoretically reachable savings while preserving 100% lossless 3B output.
+        </figcaption>
+      </figure>
+
+      <h3>Mechanistic Root Cause: The <code>q &ge; 2</code> Kernel Cliff</h3>
+      <p>
+        Why does 4-bit NF4 lose to 16-bit FP16 as soon as speculative verification begins? Our isolated CLEAR operator sweep across verify width <code>q = K + 1</code> pinpoints the exact CUDA dispatch transition inside <code>bitsandbytes</code>:
+      </p>
+
+      <figure class="fig-card">
+        <img src="assets/figures/fig3_nf4_vs_fp16_physics.png" alt="Figure 3: Isolated CLEAR target forward and MLP energy vs verify width q showing NF4 gemv_4bit to dequant+GEMM cliff at q>=2" data-caption="Figure 3: Mechanistic CUDA kernel proof via CLEAR. At q=1 (AR), NF4 runs fused gemv_4bit (40 W, 2,820 mJ). At q ≥ 2 (speculative verify), bitsandbytes switches to dequant_4bit + cuBLAS GEMM (68 W, 4,450 mJ), doubling a single middle MLP layer (26.5 → 57.9 mJ), while FP16 stays flat at 67 W (3,150 mJ, −29%)." />
+        <figcaption>
+          <strong>Figure 3 — Operator-Level Kernel Proof of the Quantization Flip.</strong> At <code>q=1</code> (AR), NF4 dispatches fused <code>gemv_4bit</code> (40 W, 2,820 mJ), beating FP16 GEMV (67 W, 3,440 mJ). At <code>q &ge; 2</code> (every speculative verify pass), <code>bitsandbytes</code> switches to explicit <code>dequant_4bit + cuBLAS GEMM</code> (68 W, 4,450 mJ) — more than doubling middle-layer MLP energy (<code>26.5 &rarr; 57.9 mJ</code>). FP16 Tensor Core GEMM stays nearly flat at <code>3,150 mJ</code> — <strong>29% cheaper per verify pass than NF4</strong>.
+        </figcaption>
+      </figure>
+
+      <div class="callout orange">
+        <div class="callout-title">The Latency-Only Trap: Fastest K=3 Wastes +36.6% Dynamic Energy</div>
+        <p>
+          If you pick draft length purely to maximize tokens/sec on T4 FP16 GSM8K, you land on <strong><code>K=3</code></strong> (1.23&times; speedup) — gaining only <strong>+1.5% more speed</strong> over <code>K=5</code> while burning <strong>+36.6% more dynamic energy (+320 &plusmn; 14 mJ/tok)</strong> and +11.8% wall energy because <code>K=3</code> sits right inside the hot DVFS regime. On NF4, <code>K=3</code> peaks at 1,521 mJ dynamic — <strong>+10% worse than running plain autoregressive decoding with no speculation at all!</strong>
+        </p>
+      </div>
+    </section>
+
+    <!-- 6. WHERE DO THE JOULES GO -->
+    <section id="waste">
+      <div class="sec-kicker">06 // Token Fate &amp; Sub-Layer Attribution</div>
+      <h2>Discarded Tails Explode 10.6&times; &amp; Draft Attention Becomes #1</h2>
+      <p>
+        Replaying every sweep's exact per-round <code>(prefix_len, proposed, accepted)</code> log through our calibrated CLEAR library lets us partition every single millijoule two orthogonal ways: by <strong>token fate</strong> and by <strong>neural sub-layer</strong>.
+      </p>
+
+      <figure class="fig-card">
+        <img src="assets/figures/fig5_useful_vs_discarded.png" alt="Figure 5: Useful accepted draft vs first-rejected token vs post-mismatch discarded tail energy across K=1..8" data-caption="Figure 5: Token-fate breakdown of draft joules on GSM8K. Total draft waste rises 10× from 2.1% (K=1) to 23.9% (560 mJ/tok at K=8). First-mismatch rej_tok stays flat (91–102 mJ), while post-mismatch dis_tail explodes 10.6× (43 → 458 mJ = 82% of waste)." />
+        <figcaption>
+          <strong>Figure 5 — Useful vs. Discarded Draft Joules (GSM8K).</strong> Total draft waste climbs <strong>10&times;</strong> from <code>2.1%</code> (<code>K=1</code>) to <code>23.9%</code> (<code>560 mJ/tok</code> at <code>K=8</code>). Crucially, the first-mismatch token (<code>rej_tok</code>) stays flat at <strong>91–102 mJ/tok</strong>, whereas the post-mismatch discarded tail (<code>dis_tail</code>) explodes <strong>10.6&times;</strong> (<code>43 &rarr; 458 mJ/tok</code>), driving <strong>82–84% of all wasted energy</strong>.
+        </figcaption>
+      </figure>
+
+      <figure class="fig-card">
+        <img src="assets/figures/fig6_component_attribution.png" alt="Figure 6: End-to-end per-component energy breakdown from AR through K=1..8 for NF4 and FP16" data-caption="Figure 6: Full sub-layer energy shift from AR to K=8. Target MLP collapses 7.3× on FP16 while draft attention rises from 0% to become the #1 single consumer overall (26–30% of all joules and 46% of wasted draft joules)." />
+        <figcaption>
+          <strong>Figure 6 — Complete Sub-Layer Energy Inversion (AR &rarr; K=8).</strong> Speculative decoding completely transforms the GPU's optimization bottleneck: target compute collapses while <code>draft.attn</code> takes over as the #1 energy consumer on the entire chip.
+        </figcaption>
+      </figure>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Sub-Layer Component (mJ/tok &amp; share)</th>
+              <th class="num">NF4 AR</th>
+              <th class="num">NF4 K=5</th>
+              <th class="num">FP16 AR</th>
+              <th class="num">FP16 K=5</th>
+              <th>What Happened</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="hl-blue">
+              <td><strong><code>target.mlp</code></strong></td>
+              <td class="num">927 (33%)</td>
+              <td class="num">431 (19%)</td>
+              <td class="num">2,313 (67%)</td>
+              <td class="num"><strong>316 (17%)</strong></td>
+              <td>FP16 drops <strong>7.3&times;</strong>, finishing <strong>&minus;27% below NF4</strong></td>
+            </tr>
+            <tr>
+              <td><code>target.attn</code></td>
+              <td class="num">1,256 (44%)</td>
+              <td class="num">235 (10%)</td>
+              <td class="num">1,043 (30%)</td>
+              <td class="num">188 (10%)</td>
+              <td>Amortized ~5.5&times; across parallel verification</td>
+            </tr>
+            <tr class="hl-orange">
+              <td><strong><code>draft.attn</code> (New #1!)</strong></td>
+              <td class="num">0 (0%)</td>
+              <td class="num"><strong>587 (26%)</strong></td>
+              <td class="num">0 (0%)</td>
+              <td class="num"><strong>564 (30%)</strong></td>
+              <td>Becomes <strong>#1 overall</strong> &amp; <strong>46% of wasted draft</strong></td>
+            </tr>
+            <tr>
+              <td><code>draft.mlp</code> + norms + other</td>
+              <td class="num">0 (0%)</td>
+              <td class="num">705 (31%)</td>
+              <td class="num">0 (0%)</td>
+              <td class="num">678 (36%)</td>
+              <td>Norms alone = <strong>13%</strong> of waste (attn+norms = <strong>59%</strong>)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 7. GENERALIZATION -->
+    <section id="generalization">
+      <div class="sec-kicker">07 // Multi-Task, High-K, DYGA &amp; Cross-GPU Laws</div>
+      <h2>Zero-Shot Transfer, Acceptance-Only DYGA Overshoot &amp; A16 / 7B Scaling</h2>
+      <p>
+        Do these findings hold beyond GSM8K? We ran <strong>16 strictly GPU-separated sweeps (20,712 lossless generations)</strong> spanning code generation (HumanEval), news summarization (CNN/DM), high-K brackets (<code>K=9..16</code>), adaptive <code>DYGA-{1,4,20}</code>, a second datacenter GPU (<strong>NVIDIA A16</strong>), and a larger <strong>Qwen2.5-7B</strong> target.
+      </p>
+
+      <figure class="fig-card">
+        <img src="assets/figures/fig7_t4_cross_task_dyga.png" alt="Figure 7: Zero-shot T4 HumanEval and CNN/DM CLEAR validation, full T4 K=1..16 bracket, and DYGA overshoot" data-caption="Figure 7: Session 2 Tesla T4 generalization. Left/Middle — GSM8K-calibrated CLEAR predicts exact K*=5 on unseen HumanEval (K=3 trap: +31.8% dyn) and exact K*=1 on unseen CNN/DM (K=8 = 1.53× AR with 44.6% waste). Right — Full K=1..16 confirms K=5 is the global minimum, while acceptance-only DYGA-{1,4,20} overshoot to K̄=9.4–15.9 (+16–37% extra wall energy)." />
+        <figcaption>
+          <strong>Figure 7 — Zero-Shot Cross-Task Validation, Full K=1..16 Bracket &amp; DYGA Overshoot (Tesla T4).</strong> Without re-profiling CLEAR, our GSM8K operator library predicts exact <code>K*</code> on both HumanEval (<code>5=5</code>) and CNN/DM (<code>1=1</code>). On the right, extending to <code>K=16</code> proves <code>K=5</code> is the global minimum, while all three adaptive <code>DYGA</code> variants overshoot badly.
+        </figcaption>
+      </figure>
+
+      <div class="grid-3">
+        <div class="card">
+          <span class="badge badge-blue">Unseen Tasks (T4)</span>
+          <h4>Zero-Shot Exact K* &amp; CNN/DM Collapse</h4>
+          <p>On <strong>HumanEval</strong>, fastest <code>K=3</code> triggers the same latency trap (<strong>+31.8% dyn / +351 mJ</strong> vs <code>K=6</code>). On low-acceptance <strong>CNN/DM</strong>, <code>K=1</code> is optimal and pushing to <code>K=8</code> burns <strong>1.53&times; AR</strong> with <strong>44.6% waste (2,387 mJ/tok)</strong>.</p>
+        </div>
+        <div class="card">
+          <span class="badge badge-orange">Adaptive Control Failure</span>
+          <h4>Why DYGA Burns +16–37% Extra Energy</h4>
+          <p>Standard <code>DYGA</code> adjusts <code>K</code> by <code>+2</code> on full accept (prob <code>p<sup>K</sup></code>) and <code>&minus;1</code> otherwise, hitting Markov equilibrium at <code>p<sup>K</sup> = 1/3 &rArr; K<sub>eq</sub> &approx; 10.4</code>. On T4, <code>dyga-{1,4,20}</code> overshoot to <strong>K&#772; = 9.4 / 9.9 / 15.9</strong> (<code>2,860–3,372 mJ/tok</code>) — slower and <strong>+16–37% more wall energy</strong> than fixed <code>K=5</code>.</p>
+        </div>
+        <div class="card">
+          <span class="badge badge-green">A16 &amp; 7B Target Scaling</span>
+          <h4>Laws Hold Across GPUs &amp; Target Sizes</h4>
+          <p>On strictly separated <strong>NVIDIA A16</strong>, FP16 again flips NF4 (<strong>&minus;6%</strong> HumanEval, <strong>&minus;4.5%</strong> CNN/DM — where NF4 spec <em>never</em> beats AR at any K). Scaling target to <strong>Qwen2.5-7B NF4</strong> increases verify cost (3,921 vs 2,407 mJ AR), shifting the optimum right to <strong>K* &ge; 8</strong> (0.61&times; wall, 1.46&times; speedup).</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. TAKEAWAYS -->
+    <section id="takeaways">
+      <div class="sec-kicker">08 // The Big Takeaway for Practitioners</div>
+      <h2>Four Rules for Energy-Efficient Speculative Decoding</h2>
+
+      <div class="takeaway-card">
+        <div class="takeaway-num">01</div>
+        <div>
+          <strong>Check your quantization backend before quantizing speculative targets.</strong>
+          Under <code>bitsandbytes</code> NF4, 4-bit weights save 17% in autoregressive decoding but <em>lose</em> by 11–16% wall (23% dynamic) energy during speculative verification because <code>q &ge; 2</code> triggers a dequantization + GEMM cliff. If FP16 fits in VRAM (or until fused W4A16 GEMM kernels like Marlin are benchmarked with a multi-width <code>q</code>-grid), FP16 can be both faster and greener.
+        </div>
+      </div>
+
+      <div class="takeaway-card">
+        <div class="takeaway-num">02</div>
+        <div>
+          <strong>Never tune draft length <code>K</code> for throughput alone — especially on power-capped GPUs.</strong>
+          Latency-optimal <code>K=3</code> buys ~1.5% extra speed at the cost of <strong>+31.8% to +36.6% more dynamic energy</strong> because short draft bursts trap the GPU in hot boost clocks between verifies. Stepping slightly right to <code>K=5</code> lets DVFS relax and captures <strong>64.4%</strong> of maximum theoretically reachable savings toward the 0.5B draft-only floor.
+        </div>
+      </div>
+
+      <div class="takeaway-card">
+        <div class="takeaway-num">03</div>
+        <div>
+          <strong>Replace acceptance-only adaptive schedulers (DYGA) with energy-aware stopping rules.</strong>
+          Classic <code>+2/&minus;1</code> DYGA is blind to discarded-tail joules and drifts to <code>K&#772; = 9.4–15.9</code>, burning +16–37% more energy than a well-chosen fixed <code>K</code> — and catastrophic +53% penalties on low-acceptance tasks like summarization (CNN/DM), where <code>K=1</code> or plain AR should be selected automatically.
+        </div>
+      </div>
+
+      <div class="takeaway-card">
+        <div class="takeaway-num">04</div>
+        <div>
+          <strong>Optimize <code>draft.attn</code> and prune <code>dis_tail</code> — not target MLPs.</strong>
+          Speculative decoding already slashes FP16 <code>target.mlp</code> by 7.3&times;. The new #1 energy bottleneck on the GPU is <strong><code>draft.attn</code> (26–30% of all joules, 46% of waste)</strong> plus draft norms (13% of waste), with 82–84% of all wasted energy coming from post-mismatch draft tails — pointing directly to FlashDecoding/GQA fusion and confidence-based early exit during drafting.
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-top: 26px;">
+        <div class="callout orange" style="margin: 0;">
+          <div class="callout-title">Observed Limitations</div>
+          <p>
+            (1) Static isolated CLEAR omits sub-130 ms cross-phase DVFS relaxation, causing the dynamic-<code>K*</code> gap (<code>|&Delta;K|=2–3</code>). (2) Our validated sweeps cover batch-1 greedy decoding on Turing (T4) and Ampere (A16) with <code>bitsandbytes</code> NF4 vs. FP16; A16 fine-layer CLEAR failed the anchor gate (0.5–0.7&times;) and was transparently archived. (3) 5–8 cold-cache Layer-0 anchors sit borderline at 0.69–0.70&times;.
+          </p>
+        </div>
+        <div class="callout" style="margin: 0;">
+          <div class="callout-title">Future Scope</div>
+          <p>
+            (1) <strong>2-State DVFS-Aware CLEAR</strong> modeling exponential power decay <code>P(t) = P<sub>d</sub> + (P<sub>v</sub>&minus;P<sub>d</sub>)e<sup>&minus;t/&tau;</sup></code> (<code>&tau; &approx; 115 ms</code>) to close dynamic-<code>K*</code> within <code>|&Delta;K|&le;1</code>. (2) <strong>CLEAR-Guided Energy-Aware DYGA</strong> using marginal mJ/token stopping rules. (3) Extending our portable 4-stage toolkit to Marlin/AWQ/FP8 kernels, 14B–70B models, continuous batching (<code>B &gt; 1</code>), MoE routing, and Medusa/Eagle trees.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 9. REPRODUCE -->
+    <section id="reproduce">
+      <div class="sec-kicker">09 // Open Code, Data &amp; Reproducibility</div>
+      <h2>Reproduce Every Number &amp; Table</h2>
+      <p>
+        All 16 verified sweep JSONs, both validated Tesla T4 Hardened CLEAR libraries (<code>clear-t4-3b-nf4.json</code> &amp; <code>clear-t4-3b-fp16-target.json</code>), Kaggle execution notebooks, unit tests, and analysis scripts are archived in <a href="https://github.com/a-n-u-p-a-m/PAA_PROJECT" target="_blank" rel="noopener" style="color:var(--blue); font-weight:600;">github.com/a-n-u-p-a-m/PAA_PROJECT</a>.
+      </p>
+
+      <div class="code-block">
+        <button class="copy-btn" data-copy="cmd-block">Copy</button>
+<pre id="cmd-block" style="margin:0;">git clone https://github.com/a-n-u-p-a-m/PAA_PROJECT.git
+cd PAA_PROJECT/specdec && pip install -r requirements.txt
+
+# 1. Verify lossless correctness &amp; CLEAR replay plumbing on CPU
+python tests/test_lossless.py
+python tests/test_clear.py
+
+# 2. Gate the committed Tesla T4 CLEAR libraries offline (no GPU needed)
+python run_clear.py --check results/clear-t4-3b-nf4.json --gate-max-w 75
+python run_clear.py --check results/clear-t4-3b-fp16-target.json --gate-max-w 75
+
+# 3. Reproduce GSM8K NF4/FP16 &amp; zero-shot HumanEval / CNN-DM compositions
+python analyze.py results/3b-nf4.json --clear results/clear-t4-3b-nf4.json
+python analyze.py results/3b-fp16.json --clear results/clear-t4-3b-nf4.json results/clear-t4-3b-fp16-target.json
+python analyze.py results/t4-3b-nf4-humaneval64.json --clear results/clear-t4-3b-nf4.json
+python analyze.py results/t4-3b-nf4-cnndm64.json --clear results/clear-t4-3b-nf4.json</pre>
+      </div>
+
+      <h3>References</h3>
+      <p style="font-size:0.92rem; line-height:1.7;">
+        &bull; Dutta et al., <em>Benchmarking the Energy Savings with Speculative Decoding Strategies</em>, Findings of EACL 2026 (<a href="https://arxiv.org/abs/2602.09113" target="_blank" rel="noopener" style="color:var(--blue);">arXiv:2602.09113</a>).<br/>
+        &bull; Jain et al., <em>CLEAR: Component-Level Energy Assessment via Repetitions</em>, 2025.<br/>
+        &bull; Leviathan, Kalman &amp; Matias, <em>Fast Inference from Transformers via Speculative Decoding</em>, ICML 2023.<br/>
+        &bull; Dettmers et al., <em>QLoRA: Efficient Finetuning of Quantized LLMs</em>, NeurIPS 2023.
+      </p>
+    </section>
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+      <div><strong>Team 09 — Programming AI Accelerators (PAA)</strong> · IIIT Hyderabad · Anupam Dwivedi, Ankit Kumar, Kanishk Kumar</div>
+      <div>
+        <a href="https://github.com/a-n-u-p-a-m/PAA_PROJECT" target="_blank" rel="noopener">GitHub Repo</a>
+        &nbsp;&middot;&nbsp;
+        <a href="assets/Team09_Final_Report.pdf" target="_blank" rel="noopener">Final Report</a>
+        &nbsp;&middot;&nbsp;
+        <a href="assets/Team09_Final_Slides.pdf" target="_blank" rel="noopener">Slides</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Lightbox Modal -->
+  <div id="lightbox" role="dialog" aria-modal="true" aria-label="Enlarged figure view">
+    <img id="lb-img" src="" alt="" />
+    <p id="lb-cap"></p>
+  </div>
+
+  <script>
+    // Reading progress bar & active TOC highlight
+    const bar = document.getElementById("progress-bar");
+    const sections = [...document.querySelectorAll("main section[id]")];
+    const tocLinks = [...document.querySelectorAll("nav.toc a")];
+
+    window.addEventListener("scroll", () => {
+      const h = document.documentElement;
+      const pct = (h.scrollTop / (h.scrollHeight - h.clientHeight)) * 100;
+      bar.style.width = Math.min(100, Math.max(0, pct)) + "%";
+
+      let current = sections[0]?.id;
+      for (const s of sections) {
+        if (s.getBoundingClientRect().top <= 110) current = s.id;
+      }
+      tocLinks.forEach(a => a.classList.toggle("active", a.getAttribute("href") === "#" + current));
+    }, { passive: true });
+
+    // Lightbox for clicking any figure
+    const lb = document.getElementById("lightbox");
+    const lbImg = document.getElementById("lb-img");
+    const lbCap = document.getElementById("lb-cap");
+
+    document.querySelectorAll("figure.fig-card img").forEach(img => {
+      img.addEventListener("click", () => {
+        lbImg.src = img.src;
+        lbImg.alt = img.alt;
+        lbCap.textContent = img.dataset.caption || img.alt;
+        lb.classList.add("open");
+      });
+    });
+
+    lb.addEventListener("click", () => lb.classList.remove("open"));
+    document.addEventListener("keydown", e => { if (e.key === "Escape") lb.classList.remove("open"); });
+
+    // Copy code button
+    document.querySelectorAll(".copy-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const txt = document.getElementById(btn.dataset.copy).innerText;
+        navigator.clipboard.writeText(txt).then(() => {
+          btn.textContent = "Copied!";
+          setTimeout(() => btn.textContent = "Copy", 1800);
+        });
+      });
+    });
+  </script>
+</body>
+</html>
