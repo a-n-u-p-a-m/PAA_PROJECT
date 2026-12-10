@@ -5,7 +5,6 @@
 Anupam Dwivedi (`2025201032`) · Ankit Kumar (`2025201022`) · Kanishk Kumar (`2025201035`)
 
 [![Project Page](https://img.shields.io/badge/Project%20Page-Live%20Blog-3356D9?style=for-the-badge)](https://a-n-u-p-a-m.github.io/PAA_PROJECT/)
-[![Final Report](https://img.shields.io/badge/Technical%20Report-PDF-1F3A8A?style=for-the-badge)](docs/assets/Team09_Final_Report.pdf)
 [![Eval 1 Slides](https://img.shields.io/badge/Eval%201%20Slides-PDF-435066?style=for-the-badge)](docs/assets/Team09_Eval1_Slides.pdf)
 [![Eval 2 Slides](https://img.shields.io/badge/Eval%202%20Slides-PDF-435066?style=for-the-badge)](docs/assets/Team09_Eval2_Slides.pdf)
 [![Final Slides](https://img.shields.io/badge/Final%20Slides-PDF-237A3B?style=for-the-badge)](docs/assets/Team09_Final_Slides.pdf)
@@ -62,7 +61,7 @@ PAA_PROJECT/
 ├── docs/                              # GitHub Pages Project Page & Technical Blog
 │   ├── index.html                     # Live interactive project page (GitHub Pages /docs)
 │   ├── .nojekyll
-│   └── assets/                        # 7 figures (300 DPI), Eval 1 traces, Final Report & Slides PDFs
+│   └── assets/                        # 7 figures (300 DPI), Eval 1 traces, Eval 1/2 & Final Slides PDFs
 └── specdec/                           # Core codebase, tests, notebooks, and unified results
     ├── README.md                      # Detailed architecture, protocol, and CLI reference
     ├── BASELINE.md                    # Runbook for lossless K-sweeps and checkpointing
